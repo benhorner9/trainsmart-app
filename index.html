@@ -1958,14 +1958,33 @@ function coachBookCard(){
     list+='<button class="bkline" type="button" data-cbk="'+esc(b.id)+'"><b>'+esc(b.time)+'</b><span>'+esc(b.name)+'</span><span class="meta">'+esc(b.type)+'</span></button>';
   });
   return '<div class="card bkcard"><div class="eyebrow">Bookings</div>'+
-    (cBook.ready?'':'<div class="meta">Set your hours on the Hub’s Booking Settings tab to open booking.</div>')+(cBook.open===false?'<div class="meta bkoff">Booking is <b>off</b> for clients. You can still book here. Turn it on with the Booking open tick in the Hub.</div>':'')+
+    (cBook.ready?'':'<div class="meta">Set your hours on the Hub’s Booking Settings tab to open booking.</div>')+(cBook.open===false?'<div class="meta">Clients book with a link you send.</div>':'')+
     (list||'<div class="meta">Nothing booked yet.</div>')+
+    ((cBook.links||[]).length?'<div class="eyebrow bkday">Links sent</div>'+cBook.links.map(function(l){return '<button class="bkline" type="button" data-clink="'+esc(l.code)+'"><b>'+esc(l.name.split(' ')[0])+'</b><span>'+esc(l.type)+'</span><span class="meta">until '+esc(l.expires)+'</span></button>';}).join(''):'')+
     ((cBook.upcoming||[]).length>10?'<div class="meta">+ '+(cBook.upcoming.length-10)+' more on the Hub’s Bookings tab</div>':'')+
     '<button class="btn primary block" type="button" id="cbnew">+ Book someone in</button></div>';
 }
 function wireCoachBook(v){
   var n=$('#cbnew',v);if(n){n.addEventListener('click',function(){cb={who:'',name:'',phone:'',type:'1-1',anyTime:false,days:null,day:null,slot:null,err:'',busy:false};cbOpen();cbLoad();});}
   $$('[data-cbk]',v).forEach(function(b){b.addEventListener('click',function(){cbShow(b.dataset.cbk);});});
+  $$('[data-clink]',v).forEach(function(b){b.addEventListener('click',function(){var l=(cBook.links||[]).filter(function(x){return x.code===b.dataset.clink;})[0];if(l){linkSheet(l,false);}});});
+}
+function linkUrl(code){return location.origin+location.pathname.replace(/index\.html$/,'')+'?b='+code;}
+function linkSheet(l,fresh){
+  var first=l.name.split(' ')[0],url=linkUrl(l.code);
+  var msg='Hi '+first+', here’s your link to book your '+typeWord(l.type)+' with me: '+url+'\nIt works for 48 hours. '+CFG.coach;
+  var digits=String(l.phone||'').replace(/[^\d]/g,''),to=digits?(digits.charAt(0)==='0'?'44'+digits.slice(1):digits):'';
+  var wa='https://wa.me/'+to+'?text='+encodeURIComponent(msg);
+  openSheet('<div class="h2">'+(fresh?'Link ready for ':'Booking link: ')+esc(first)+'</div><div class="meta">'+esc(l.type)+' · works until '+esc(l.expires)+' · one booking</div><div class="err" id="lkerr"></div>'+
+    '<a class="btn primary block" href="'+esc(wa)+'" target="_blank" rel="noopener">Send on WhatsApp</a>'+
+    '<button class="btn ghost block" type="button" id="lkcopy">Copy link</button>'+
+    (fresh?'':'<button class="btn ghost block" type="button" id="lkcx">Cancel link</button>')+
+    '<button class="btn ghost block" type="button" id="lkdone">Done</button>');
+  $('#lkdone').addEventListener('click',closeSheet);
+  $('#lkcopy').addEventListener('click',function(){var b=this;var done=function(){b.textContent='Copied';};try{navigator.clipboard.writeText(url).then(done,function(){window.prompt('Copy this link',url);});}catch(e){window.prompt('Copy this link',url);}});
+  var cx=$('#lkcx');if(cx){cx.addEventListener('click',function(){cx.disabled=true;cx.textContent='Cancelling…';
+    apiCall({action:'coach_book',coach:COACH,op:'unlink',code:l.code},30000).then(function(j){if(!j||!j.ok){throw new Error((j&&j.message)||'Couldn’t cancel.');}closeSheet();toast('Link cancelled');loadCoachBook();})
+    .catch(function(e){$('#lkerr').textContent=(e&&e.message)||'Couldn’t cancel.';cx.disabled=false;cx.textContent='Cancel link';});});}
 }
 function cbLoad(){
   cb.days=null;cb.slot=null;cbOpen();
@@ -1991,15 +2010,26 @@ function cbOpen(){
     (cb.days===null?'<div class="bar"><i class="load"></i></div>':slotPicker(cb.days,cb.day,'c',cb.slot))+
     '<div class="err">'+esc(cb.err||'')+'</div>'+
     '<button class="btn primary block" type="button" id="cbgo"'+(canBook&&!cb.busy?'':' disabled')+'>'+(cb.busy?'Booking…':cb.slot?'Book '+esc(slotLabel(cb.days,cb.slot)):'Pick a time')+'</button>'+
+    '<button class="btn ghost block" type="button" id="cblink"'+(cb.who&&(cb.who!=='new'||cb.name.trim())&&!cb.busy?'':' disabled')+'>Send a booking link instead</button>'+
     '<button class="btn ghost block" type="button" id="cbclose">Close</button>');
   var s=$('#sheet');
   $('#cbwho').addEventListener('change',function(){cb.who=this.value;cb.err='';cbOpen();});
-  var nm=$('#cbname');if(nm){nm.addEventListener('input',function(){cb.name=nm.value;$('#cbgo').disabled=!(cb.slot&&cb.name.trim());});$('#cbphone').addEventListener('input',function(){cb.phone=this.value;});}
+  var nm=$('#cbname');if(nm){nm.addEventListener('input',function(){cb.name=nm.value;$('#cbgo').disabled=!(cb.slot&&cb.name.trim());$('#cblink').disabled=!cb.name.trim();});$('#cbphone').addEventListener('input',function(){cb.phone=this.value;});}
   $$('[data-cbtype]',s).forEach(function(b){b.addEventListener('click',function(){cb.type=b.dataset.cbtype;cbLoad();});});
   $('#cbany').addEventListener('click',function(){cb.anyTime=!cb.anyTime;cbLoad();});
   $$('[data-cday]',s).forEach(function(b){b.addEventListener('click',function(){cb.day=b.dataset.cday;cb.slot=null;cbOpen();centreDay(s);});});
   $$('[data-cslot]',s).forEach(function(b){b.addEventListener('click',function(){cb.slot=b.dataset.cslot;cb.err='';cbOpen();centreDay(s);});});
   $('#cbclose').addEventListener('click',function(){cb=null;closeSheet();});
+  $('#cblink').addEventListener('click',function(){
+    if(!cb.who||(cb.who==='new'&&!cb.name.trim())){return;}
+    cb.busy=true;cb.err='';var bt=$('#cblink');bt.disabled=true;bt.textContent='Making link…';
+    var req={action:'coach_book',coach:COACH,op:'link',type:cb.type,anyTime:cb.anyTime};
+    if(cb.who==='new'){req.name=cb.name.trim();req.phone=cb.phone.trim();}else{req.token=cb.who;}
+    apiCall(req,30000).then(function(j){
+      if(!j||!j.ok||!j.link){throw new Error((j&&j.message)||'Couldn’t make the link.');}
+      cb=null;linkSheet(j.link,true);loadCoachBook();
+    }).catch(function(e){if(!cb){return;}cb.busy=false;cb.err=(e&&e.message)||'Couldn’t make the link.';cbOpen();});
+  });
   $('#cbgo').addEventListener('click',function(){
     if(!canBook){return;}
     cb.busy=true;cb.err='';cbOpen();
@@ -2028,13 +2058,64 @@ function cbShow(id){
   });
 }
 
-/* Old ?book=free link: self-booking for new clients is switched off. Ben books
-   new clients himself, so this just points people to the enquiry form. */
-function loadLead(){renderLead();}
+/* Booking links: Ben sends a one-off link (?b=CODE) from the coach app. It works for
+   one booking within 48 hours. The old ?book=free link just points to the enquiry form. */
+var LINKCODE='',lk=null;
+function typeWord(t){return t==='1-1'?'1-1 session':t==='Free session'?'free session':t==='Consultation'?'consultation':'session';}
+function loadLead(){
+  if(!LINKCODE){renderLead();return;}
+  lk={data:null,err:'',day:null,slot:null,phone:'',busy:false,done:null};renderLead();
+  apiCall({action:'lead_book',op:'slots',code:LINKCODE},30000).then(function(j){
+    if(!j||!j.ok){lk.err=(j&&j.message)||'This booking link isn’t working. Message '+CFG.coach+'.';}
+    else{lk.data=j;lk.day=j.days&&j.days.length?j.days[0].date:null;}
+    renderLead();
+  },function(e){lk.err=(e&&e.message)||'Couldn’t connect. Check your signal and try again.';renderLead();});
+}
 function renderLead(){
   var v=$('#view-home');
-  v.innerHTML='<div class="title"><div class="eyebrow">Free session</div><div class="h1">Get in touch</div><div class="meta">Want a free session at TrainSmart Gym, Shadingfield? Fill in the quick form and '+esc(CFG.coach)+' will message you to find a time that works.</div></div>'+
-    '<div class="card"><a class="btn primary block" href="https://forms.gle/6QpvWD8eApiQLHT57">Open the quick form</a></div>';
+  if(!LINKCODE){
+    v.innerHTML='<div class="title"><div class="eyebrow">Free session</div><div class="h1">Get in touch</div><div class="meta">Want a free session at TrainSmart Gym, Shadingfield? Fill in the quick form and '+esc(CFG.coach)+' will message you to find a time that works.</div></div>'+
+      '<div class="card"><a class="btn primary block" href="https://forms.gle/6QpvWD8eApiQLHT57">Open the quick form</a></div>';
+    return;
+  }
+  if(!lk){lk={data:null,err:'',day:null,slot:null,phone:'',busy:false,done:null};}
+  var head='<div class="title"><div class="eyebrow">TrainSmart Gym</div>';
+  if(lk.done){
+    v.innerHTML=head+'<div class="h1">You’re booked</div><div class="meta">Your '+esc(typeWord(lk.done.type))+' is on <b style="color:var(--chalk)">'+esc(lk.done.day)+' at '+esc(lk.done.time)+'</b>. See you then!</div></div>'+
+      '<div class="banner ok"><div>'+esc(CFG.coach)+' has been told. Need to change it? Message '+esc(CFG.coach)+'.</div></div>';
+    return;
+  }
+  if(lk.err&&!lk.data){v.innerHTML=head+'<div class="h1">Booking link</div><div class="meta">'+esc(lk.err)+'</div></div>';return;}
+  if(!lk.data){v.innerHTML=head+'<div class="h1">Book your session</div></div><div class="bar"><i class="load"></i></div>';return;}
+  var d=lk.data,canBook=lk.slot&&(!d.needPhone||lk.phone.replace(/[^\d]/g,'').length>=10)&&!lk.busy;
+  v.innerHTML=head+'<div class="h1">Hi '+esc(d.name)+'</div><div class="meta">Pick a time for your '+esc(typeWord(d.type))+' with '+esc(CFG.coach)+' ('+esc(d.len)+' minutes).</div></div>'+
+    '<div class="card">'+slotPicker(d.days,lk.day,'l',lk.slot)+
+    (d.needPhone?'<label class="field"><span class="fl">Your mobile</span><input id="lkphone" class="csearch" type="tel" autocomplete="tel" value="'+esc(lk.phone)+'"></label>':'')+
+    '<div class="err">'+esc(lk.err||'')+'</div>'+
+    '<button class="btn primary block" type="button" id="lkgo"'+(canBook?'':' disabled')+'>'+(lk.busy?'Booking…':lk.slot?'Book '+esc(slotLabel(d.days,lk.slot)):'Pick a time')+'</button>'+
+    '<div class="meta">This link works until '+esc(d.expires)+'.</div></div>';
+  $$('[data-lday]',v).forEach(function(b){b.addEventListener('click',function(){lk.day=b.dataset.lday;lk.slot=null;renderLead();centreDay(v);});});
+  $$('[data-lslot]',v).forEach(function(b){b.addEventListener('click',function(){lk.slot=b.dataset.lslot;lk.err='';renderLead();centreDay(v);});});
+  var ph=$('#lkphone',v);if(ph){ph.addEventListener('input',function(){lk.phone=ph.value;$('#lkgo').disabled=!(lk.slot&&lk.phone.replace(/[^\d]/g,'').length>=10);});}
+  $('#lkgo',v).addEventListener('click',function(){
+    if(!lk.slot||lk.busy){return;}
+    lk.busy=true;lk.err='';renderLead();
+    apiCall({action:'lead_book',op:'make',code:LINKCODE,start:lk.slot,phone:lk.phone},40000).then(function(j){
+      if(!j||!j.ok){var e=new Error((j&&j.message)||'That didn’t book. Try again.');e.code=j&&j.error;throw e;}
+      lk.busy=false;lk.done=j.booking;renderLead();
+    }).catch(function(e){
+      lk.busy=false;lk.err=(e&&e.message)||'That didn’t book. Try again.';
+      if(e&&/^link_/.test(e.code||'')){lk.data=null;renderLead();return;}
+      loadLeadSlots();
+    });
+  });
+  centreDay(v);
+}
+function loadLeadSlots(){
+  apiCall({action:'lead_book',op:'slots',code:LINKCODE},30000).then(function(j){
+    if(j&&j.ok){lk.data=j;lk.slot=null;if(!j.days.some(function(x){return x.date===lk.day;})){lk.day=j.days.length?j.days[0].date:null;}}
+    renderLead();
+  },function(){renderLead();});
 }
 
 /* One private link (?coach=KEY) lists every active client. Pick one to log
@@ -2149,7 +2230,7 @@ document.addEventListener('click',function(ev){
   if(g){location.hash=g.dataset.go;}
 });
 window.addEventListener('hashchange',route);
-try{LEAD=new URLSearchParams(location.search).get('book')==='free';}catch(e){LEAD=false;}
+try{var qs0=new URLSearchParams(location.search);LINKCODE=(qs0.get('b')||'').trim();LEAD=qs0.get('book')==='free'||!!LINKCODE;}catch(e){LEAD=false;}
 COACH=CFG.api&&!LEAD?getCoachKey():'';
 $('#coachswitch').addEventListener('click',function(){coachQuery='';openCoach();});
 $('#coachcardio').addEventListener('click',function(){var cs=finished()?null:curSession();cardioSheet(cs&&!isHy(cs)?plannedCardio(cs):{});});
