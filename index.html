@@ -1125,7 +1125,7 @@ function exCard(ex,i){
     '<div class="ex-head"><span class="ex-n">'+(i+1)+'</span><h2>'+esc(ex.name)+'</h2>'+(ex.live?'':'<button class="demo" type="button" data-demo="'+i+'">'+ICON.play+'Demo</button>')+'</div>'+
     '<dl class="tl"><div class="tgt"><dt>Target</dt><dd>'+fmtTarget(ex)+'</dd></div><div><dt>Last</dt><dd>'+(ex.live?esc(ex.lastText?ex.lastText.replace(/(\d+)\.0\b/g,'$1'):'First time'):fmtPlan(ex.last.reps,ex.last.load))+'</dd></div></dl>'+
     ((ex.rest||ex.tempo)?'<div class="tags">'+(ex.rest?'<span class="tag">Rest<b>'+esc(ex.rest)+'</b></span>':'')+(ex.tempo?'<span class="tag">Tempo<b>'+esc(ex.tempo)+'</b></span>':'')+'</div>':'')+(ex.note?'<div class="ex-note">'+esc(ex.note)+'</div>':'')+
-    '<div class="sets'+(ex.sets>=5?' wrap':'')+'" style="--n:'+ex.sets+';--c:'+(ex.sets===5?3:4)+'">'+sets+'<label class="setf"><span>kg</span><input type="number" inputmode="decimal" step="0.5" min="0" data-ex="'+i+'" data-load="1" value="'+esc(d.load)+'" '+(ex.plan.load==null?'placeholder="BW"':'')+' aria-label="'+esc(ex.name)+' load in kilograms"></label></div>'+
+    '<div class="sets'+(ex.sets>=5?' wrap':'')+'" style="--n:'+ex.sets+';--c:'+(ex.sets===5?3:4)+'">'+sets+'<label class="setf"><span>kg</span><input type="number" inputmode="decimal" step="0.5" min="0" data-ex="'+i+'" data-load="1" value="'+esc(d.load)+'" '+(ex.plan.load==null&&!usesWeight(ex.rawName||ex.name)?'placeholder="BW"':'')+' aria-label="'+esc(ex.name)+' load in kilograms"></label></div>'+
     '<div class="err" id="err-'+i+'" role="alert"></div>'+
     '<div class="fb">'+fb+'<span class="rowstate" id="rs-'+i+'"></span></div></article>';
 }
