@@ -2414,6 +2414,7 @@ function plMeals(){
     '<div class="card"><label class="field"><span class="eyebrow">Weight today (kg)</span><input class="plin" id="plw" inputmode="decimal" value="'+esc(n.weight)+'" placeholder="'+esc(d.nutWeight||d.weight||'')+'"></label>'+
     '<div class="plgrid2">'+plSelect('plgoal',L.goal,d.goal,'Goal')+plSelect('plsteps',L.steps,d.steps,'Daily steps')+plSelect('plmeals',L.meals,d.meals,'Meals a day')+plSelect('pldiet',L.diet,d.diet,'Diet')+'</div>'+
     plSelect('plstyle',L.mealStyle,d.mealStyle,'Meal style')+'</div>'+
+    '<div class="card"><div class="eyebrow">Options per meal</div><div class="chips">'+[4,6].map(function(k){return '<button class="chip'+(n.options===k?' on':'')+'" type="button" data-plo="'+k+'">'+k+' each</button>';}).join('')+'</div><div class="meta">Breakfast, lunch, evening meal and snack ideas, sized to their calories.</div></div>'+
     '<div class="card"><div class="eyebrow">Calories and macros</div><div class="chips">'+
       [['auto','Worked out'],['coach','My numbers'],['off','Off']].map(function(o){return '<button class="chip'+(n.mode===o[0]?' on':'')+'" type="button" data-plm="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div>'+
     (n.mode==='auto'?'<div class="meta">'+(calc.calories?'From their details: '+calc.calories+' kcal · P'+(calc.protein||0)+' F'+(calc.fats||0)+' C'+(calc.carbs||0)+'. Saving recalculates with the weight above.':'Fill in weight, height, age and goal so this can be worked out.')+'</div>':'')+
@@ -2482,7 +2483,7 @@ function plAction(a){
   if(a==='aiedit'){if(!c.plan||!c.plan.length){toast('There’s no plan to edit yet. Set up a new block first.');return;}PL.aie={instr:'',prompt:'',reply:'',err:''};plGo('aiedit');return;}
   if(a==='editfirst'){PL.mode='new';PL.cycles=cyc;plStartDraft({name:c.training.programme||c.details.active,sessions:c.plan},c.store.source||'Sheet');return;}
   if(a==='new'){PL.mode='new';PL.cycles=cyc;PL.err='';if(!PL.presets&&!PL.presetErr){plLoadPresets();}plGo('source');return;}
-  if(a==='meals'){PL.nut={weight:'',mode:c.meals.mode||'auto',values:{calories:c.store.nutValues.calories||(c.meals.calc||{}).calories||'',protein:c.store.nutValues.protein||(c.meals.calc||{}).protein||'',fats:c.store.nutValues.fats||(c.meals.calc||{}).fats||'',carbs:c.store.nutValues.carbs||(c.meals.calc||{}).carbs||''}};plGo('meals');return;}
+  if(a==='meals'){PL.nut={weight:'',options:c.store.mealOptions||4,mode:c.meals.mode||'auto',values:{calories:c.store.nutValues.calories||(c.meals.calc||{}).calories||'',protein:c.store.nutValues.protein||(c.meals.calc||{}).protein||'',fats:c.store.nutValues.fats||(c.meals.calc||{}).fats||'',carbs:c.store.nutValues.carbs||(c.meals.calc||{}).carbs||''}};plGo('meals');return;}
   if(a==='details'){plGo('details');return;}
   if(a==='start'){
     var pick=cyc;
@@ -2565,6 +2566,7 @@ function wirePlan(v){
   $$('[data-plc]',v).forEach(function(b){b.addEventListener('click',function(){PL.cycles=Number(b.dataset.plc);$$('[data-plc]',v).forEach(function(x){x.classList.toggle('on',x===b);});});});
   r=$('#plpublish',v);if(r){r.addEventListener('click',function(){plPublish();});}
   // meals
+  $$('[data-plo]',v).forEach(function(b){b.addEventListener('click',function(){plKeepNut();PL.nut.options=Number(b.dataset.plo);PL.keepScroll=$('#main').scrollTop;renderPlan();});});
   $$('[data-plm]',v).forEach(function(b){b.addEventListener('click',function(){plKeepNut();PL.nut.mode=b.dataset.plm;PL.keepScroll=$('#main').scrollTop;renderPlan();});});
   $$('[data-pln]',v).forEach(function(inp){inp.addEventListener('input',function(){PL.nut.values[inp.dataset.pln]=inp.value;var t=PL.nut.values,s=(Number(t.protein)||0)*4+(Number(t.carbs)||0)*4+(Number(t.fats)||0)*9;var el=$('#plsum');if(el){el.textContent='Macros add up to '+fmt(s)+' kcal';}});});
   r=$('#plnutsave',v);if(r){r.addEventListener('click',function(){
@@ -2572,7 +2574,7 @@ function wirePlan(v){
     if(n.weight!==''){set.weight=n.weight;}
     [['goal','plgoal'],['steps','plsteps'],['meals','plmeals'],['diet','pldiet'],['mealStyle','plstyle']].forEach(function(f){var x=$('#'+f[1]);if(x&&x.value&&x.value!==d[f[0]]){set[f[0]]=x.value;}});
     var b=this;plBusy(true,b,'Saving…');
-    planCall('nutrition',{token:PL.tok,set:set,mode:n.mode,values:n.mode==='coach'?n.values:null}).then(function(j){
+    planCall('nutrition',{token:PL.tok,set:set,mode:n.mode,options:n.options,values:n.mode==='coach'?n.values:null}).then(function(j){
       plBusy(false,b);PL.cur=j;PL.st[PL.tok]={training:j.training,meals:j.meals};PL.err='';toast('Meals saved.');plGo('client');
     },function(e){plBusy(false,b);PL.err=e.message;PL.keepScroll=$('#main').scrollTop;renderPlan();});
   });}
