@@ -2227,7 +2227,7 @@ function pickClient(c,hash){
 
 /* ---------- coach: plan manager (training + meals for every client) ---------- */
 var PL={list:null,err:'',st:{},stErr:{},queue:[],busy:0,filter:'need',scr:'list',tok:'',cur:null,curErr:'',draft:null,mode:'new',cycles:8,
-  presets:null,presetErr:'',presetDays:0,ai:{brief:'',prompt:'',reply:'',days:3,rationale:'',err:''},warn:[],working:false,err:'',nut:null};
+  presets:null,presetErr:'',presetDays:0,ai:{brief:'',prompt:'',reply:'',days:3,rationale:'',err:''},aie:{instr:'',prompt:'',reply:'',err:''},diff:null,warn:[],working:false,err:'',nut:null};
 function planCall(op,extra,ms){
   return apiCall(Object.assign({action:'coach_plan',coach:COACH,op:op},extra||{}),ms||90000).then(function(j){
     if(!j||!j.ok){var e=new Error((j&&j.message)||'Something went wrong.');e.problems=j&&j.problems;throw e;}
@@ -2268,7 +2268,7 @@ function loadPlanClient(tok){
 function plBack(label,to){return '<button class="btn ghost plback" type="button" data-plto="'+to+'">‹ '+esc(label)+'</button>';}
 function renderPlan(){
   var v=$('#view-home');
-  var fn={list:plList,client:plClient,source:plSource,ai:plAi,editor:plEditor,meals:plMeals,details:plDetails}[PL.scr]||plList;
+  var fn={list:plList,client:plClient,source:plSource,ai:plAi,aiedit:plAiEdit,editor:plEditor,meals:plMeals,details:plDetails}[PL.scr]||plList;
   v.innerHTML=fn();
   wirePlan(v);
   $('#main').scrollTop=PL.keepScroll||0;PL.keepScroll=0;
@@ -2313,8 +2313,8 @@ function plClient(){
   if(!c){var nm=(PL.list||[]).filter(function(x){return x.token===PL.tok;})[0];return head+'<div class="card quiet"><div class="eyebrow">'+esc(nm?nm.name:'Client')+'</div><div class="h1">Loading plan</div><div class="bar"><i class="load"></i></div></div>';}
   var t=c.training,m=c.meals,d=c.details||{},s=c.store||{};
   var tb='';
-  if(t.code==='live'||t.code==='warn'){tb='<button class="btn primary block" type="button" data-pla="edit">Edit this plan</button><div class="plbtns"><button class="btn ghost" type="button" data-pla="new">New block</button><button class="btn ghost" type="button" data-pla="end">End block now</button></div>';}
-  else if(t.code==='ready'){tb='<button class="btn primary block" type="button" data-pla="start">Start this plan</button><div class="plbtns"><button class="btn ghost" type="button" data-pla="editfirst">Edit, then start</button><button class="btn ghost" type="button" data-pla="new">Different plan</button></div>';}
+  if(t.code==='live'||t.code==='warn'){tb='<div class="plbtns"><button class="btn primary" type="button" data-pla="edit">Edit this plan</button><button class="btn primary" type="button" data-pla="aiedit">Edit with AI</button></div><div class="plbtns"><button class="btn ghost" type="button" data-pla="new">New block</button><button class="btn ghost" type="button" data-pla="end">End block now</button></div>';}
+  else if(t.code==='ready'){tb='<button class="btn primary block" type="button" data-pla="start">Start this plan</button><div class="plbtns"><button class="btn ghost" type="button" data-pla="editfirst">Edit, then start</button><button class="btn ghost" type="button" data-pla="aiedit">Edit with AI</button><button class="btn ghost" type="button" data-pla="new">Different plan</button></div>';}
   else{tb='<button class="btn primary block" type="button" data-pla="new">Set up a new block</button>';}
   var info=[t.programme,s.source?'from '+(s.source==='AI'?'ChatGPT':s.source.toLowerCase()):'',s.published?'published '+plWhen(s.published):''].filter(Boolean).join(' · ');
   var tg=m.targets||{};
@@ -2394,6 +2394,7 @@ function plEditor(){
   var dl=PL.presets?'<datalist id="plexlist">'+PL.presets.exercises.map(function(n){return '<option value="'+esc(n)+'">';}).join('')+'</datalist>':'';
   return plBack('Back',edit?'client':'source')+'<div class="title"><div class="eyebrow">'+(edit?'Change plan · progress kept':'New block · step 2')+'</div><div class="h1">'+(edit?'Edit plan':'Check the plan')+'</div><div class="meta">'+esc(c?c.name:'')+'</div></div>'+
     (PL.warn.length?'<div class="banner warn"><div><b>Check these</b><ul>'+PL.warn.map(function(w){return '<li>'+esc(w)+'</li>';}).join('')+'</ul></div></div>':'')+
+    (PL.diff&&PL.diff.length?'<div class="banner ok"><div><b>What ChatGPT changed</b><ul>'+PL.diff.map(function(w){return '<li>'+esc(w)+'</li>';}).join('')+'</ul></div></div>':'')+
     (PL.ai.rationale&&d.source==='AI'?'<div class="card quiet"><div class="eyebrow">ChatGPT’s reasoning</div><div class="meta fbtext">'+esc(PL.ai.rationale)+'</div></div>':'')+
     '<div class="card"><label class="field"><span class="eyebrow">Plan name</span><input class="plin" id="plname" value="'+esc(d.name)+'" placeholder="e.g. Lean & Strong • Home • 3-Day"></label></div>'+
     sess+(d.sessions.length<6?'<button class="btn ghost block" type="button" id="pladdsess">+ Add a session</button>':'')+
@@ -2439,7 +2440,8 @@ function plDetails(){
 }
 
 /* actions */
-function plStartDraft(plan,source,warn){
+function plStartDraft(plan,source,warn,diff){
+  PL.diff=diff||null;
   PL.draft={name:plan.name||'',source:source||plan.source||'Manual',sessions:plClone(plan.sessions||plan).map(function(s){return {name:s.name||'',exercises:(s.exercises||[]).map(function(x){return {name:x.name||'',sets:x.sets||'',reps:x.reps||'',rest:x.rest||'',load:x.load==null?'':x.load,inc:x.inc==null?2.5:x.inc,notes:x.notes||''};})};})};
   PL.warn=warn||[];
   if(!PL.presets&&!PL.presetErr){plLoadPresets();}
@@ -2477,6 +2479,7 @@ function plAction(a){
   var c=PL.cur;if(!c){return;}
   var cyc=Number(c.details.blockCycles)||c.state.totalCycles||8;
   if(a==='edit'){PL.mode='edit';PL.cycles=c.state.totalCycles||cyc;plStartDraft({name:c.training.programme||c.store.name,sessions:c.plan},c.store.source||'Manual');return;}
+  if(a==='aiedit'){if(!c.plan||!c.plan.length){toast('There’s no plan to edit yet. Set up a new block first.');return;}PL.aie={instr:'',prompt:'',reply:'',err:''};plGo('aiedit');return;}
   if(a==='editfirst'){PL.mode='new';PL.cycles=cyc;plStartDraft({name:c.training.programme||c.details.active,sessions:c.plan},c.store.source||'Sheet');return;}
   if(a==='new'){PL.mode='new';PL.cycles=cyc;PL.err='';if(!PL.presets&&!PL.presetErr){plLoadPresets();}plGo('source');return;}
   if(a==='meals'){PL.nut={weight:'',mode:c.meals.mode||'auto',values:{calories:c.store.nutValues.calories||(c.meals.calc||{}).calories||'',protein:c.store.nutValues.protein||(c.meals.calc||{}).protein||'',fats:c.store.nutValues.fats||(c.meals.calc||{}).fats||'',carbs:c.store.nutValues.carbs||(c.meals.calc||{}).carbs||''}};plGo('meals');return;}
@@ -2506,6 +2509,7 @@ function plPublish(b){
   },edit?'Save changes':'Start block');
 }
 function wirePlan(v){
+  wireAiEdit(v);
   $$('[data-plto]',v).forEach(function(b){b.addEventListener('click',function(){
     var to=b.dataset.plto;
     if(to==='clients'){coachQuery='';openCoach();return;}
@@ -2588,6 +2592,103 @@ function wirePlan(v){
 }
 function plKeepNut(){var w=$('#plw');if(w&&PL.nut){PL.nut.weight=w.value.trim();PL.nut.sel=PL.nut.sel||{};[['goal','plgoal'],['steps','plsteps'],['meals','plmeals'],['diet','pldiet'],['mealStyle','plstyle']].forEach(function(f){var x=$('#'+f[1]);if(x&&x.value){PL.nut.sel[f[0]]=x.value;}});}}
 function plWhen(v){var m=String(v||'').match(/^\w{3} (\w{3}) (\d{1,2}) (\d{4}) (\d{2}):(\d{2})/);return m?m[2]+' '+m[1]+' '+m[3]+' '+m[4]+':'+m[5]:String(v||'');}
+
+/* ---------- Edit with AI (copy/paste with ChatGPT) ---------- */
+function plAiEdit(){
+  var a=PL.aie,c=PL.cur;
+  return plBack(c.name,'client')+'<div class="title"><div class="eyebrow">'+esc(c.training.programme||'Current plan')+'</div><div class="h1">Edit with AI</div><div class="meta">Say what to change. ChatGPT keeps everything else the same, and you check it before it goes live.</div></div>'+
+    '<div class="card"><label class="field"><span class="eyebrow">What do you want to change?</span><textarea id="plaiinstr" placeholder="e.g. Swap back squats for leg press. Make session 2 shorter. Add a core finisher to each session.">'+esc(a.instr)+'</textarea></label>'+
+    '<button class="btn primary block" type="button" id="plaimk">'+(a.prompt?'Make the prompt again':'Make the prompt')+'</button></div>'+
+    (a.prompt?'<div class="card"><div class="eyebrow">1 · Copy this into ChatGPT</div><textarea class="plcode" readonly id="plaiprompt">'+esc(a.prompt)+'</textarea>'+
+      '<div class="plbtns"><button class="btn primary" type="button" id="plaicopy">Copy prompt</button><a class="btn ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT</a></div></div>'+
+      '<div class="card"><div class="eyebrow">2 · Paste ChatGPT’s reply</div><textarea class="plcode" id="plaireply" placeholder="Paste the whole reply here">'+esc(a.reply)+'</textarea>'+
+      (a.err?'<div class="banner warn"><div>'+esc(a.err)+'</div></div>':'')+
+      '<button class="btn primary block" type="button" id="plairead"'+(PL.working?' disabled':'')+'>Check the changes</button></div>':'');
+}
+function plAiEditPrompt(instr){
+  var c=PL.cur,d=c.details||{};
+  var cur={sessions:(c.plan||[]).map(function(s,i){return {sessionNumber:i+1,sessionName:s.name,exercises:s.exercises.map(function(x){return {exercise:x.name,sets:x.sets,repRange:x.reps,rest:x.rest,tempo:'Controlled',notes:x.notes||''};})};})};
+  return [
+    'You are helping an experienced personal trainer change an existing training plan for a TrainSmart client.',
+    'Do not diagnose medical conditions. Respect every stated limitation.',
+    '',
+    'CLIENT',
+    'Sex: '+(d.sex||'Not given')+' | Age: '+(d.age||'Not given')+' | Goal: '+(d.goal||'Not given')+' | Experience: '+(d.exp||'Not given'),
+    'Training location: '+(d.location||'Not given')+' | Limitations: '+(d.limits||'None')+' | Session length: '+(d.length||'60 min'),
+    '',
+    'CURRENT PLAN',
+    JSON.stringify(cur),
+    '',
+    'CHANGE THE COACH WANTS',
+    instr,
+    '',
+    'RULES',
+    '- Make only the changes asked for. Keep every other session, exercise, sets, reps, rest and notes exactly as they are, in the same order.',
+    '- Keep the same number of sessions unless the coach asks to change it.',
+    '- Maximum 8 exercises in a session and 6 sessions. Sets 1-6.',
+    '- Rep ranges must start with a number, e.g. "8-12" or "30-45 sec".',
+    '- Only use equipment that suits the training location.',
+    '- Always set "tempo" to "Controlled". Put any tempo or coaching cue in "notes".',
+    '',
+    'RESPONSE',
+    'Return ONLY valid JSON, no markdown and no text before or after, in exactly this structure:',
+    '{"rationale":"One or two sentences on what you changed.","sessions":[{"sessionNumber":1,"sessionName":"SESSION NAME","exercises":[{"bodyPart":"QUADS","exercise":"Exercise Name","sets":3,"repRange":"8-12","rest":"90 sec","tempo":"Controlled","notes":"Coaching note."}]}]}',
+    'Return the whole plan, not just the changes.'
+  ].join('\n');
+}
+/* Keep loads and increments for exercises that are still there; list what changed. */
+function plAiMerge(oldPlan,newPlan){
+  var low=function(n){return String(n||'').trim().toLowerCase();};
+  var all={};oldPlan.forEach(function(s){s.exercises.forEach(function(x){if(!all[low(x.name)]){all[low(x.name)]=x;}});});
+  var diff=[];
+  newPlan.sessions.forEach(function(s,i){
+    var os=oldPlan[i],same={};
+    if(os){os.exercises.forEach(function(x){same[low(x.name)]=x;});}
+    var added=[],changed=[];
+    s.exercises.forEach(function(x){
+      var o=same[low(x.name)]||all[low(x.name)];
+      if(o){
+        x.load=o.load==null?'':o.load;x.inc=o.inc==null?2.5:o.inc;if(!x.notes){x.notes=o.notes||'';}
+        if(same[low(x.name)]&&(String(o.sets)!==String(x.sets)||String(o.reps)!==String(x.reps)||String(o.rest)!==String(x.rest))){changed.push(x.name+' '+o.sets+'×'+o.reps+' → '+x.sets+'×'+x.reps+(o.rest!==x.rest&&x.rest?' ('+x.rest+' rest)':''));}
+      }else{added.push(x.name);}
+    });
+    var gone=os?os.exercises.filter(function(x){return !s.exercises.some(function(y){return low(y.name)===low(x.name);});}).map(function(x){return x.name;}):[];
+    var label='Session '+(i+1)+(s.name?' ('+s.name+')':'');
+    if(!os){diff.push(label+': new session');}
+    if(added.length){diff.push(label+': added '+added.join(', '));}
+    if(gone.length){diff.push(label+': removed '+gone.join(', '));}
+    if(changed.length){diff.push(label+': '+changed.join('; '));}
+    if(os&&os.name&&s.name&&os.name!==s.name){diff.push(label+': renamed from '+os.name);}
+  });
+  if(oldPlan.length>newPlan.sessions.length){diff.push('Sessions '+(newPlan.sessions.length+1)+'–'+oldPlan.length+' removed');}
+  return diff.length?diff:['No changes found. Check the reply was for this plan.'];
+}
+function wireAiEdit(v){
+  var ins=$('#plaiinstr',v);if(ins){ins.addEventListener('input',function(){PL.aie.instr=ins.value;});}
+  var r=$('#plaimk',v);if(r){r.addEventListener('click',function(){
+    if(!PL.aie.instr.trim()){toast('Say what you want changed first.');return;}
+    PL.aie.prompt=plAiEditPrompt(PL.aie.instr.trim());PL.aie.err='';renderPlan();
+  });}
+  r=$('#plaicopy',v);if(r){r.addEventListener('click',function(){
+    var t=$('#plaiprompt');var done=function(){toast('Prompt copied. Paste it into ChatGPT.');};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(PL.aie.prompt).then(done,function(){t.select();document.execCommand('copy');done();});}else{t.select();document.execCommand('copy');done();}
+  });}
+  var rp=$('#plaireply',v);if(rp){rp.addEventListener('input',function(){PL.aie.reply=rp.value;});}
+  r=$('#plairead',v);if(r){r.addEventListener('click',function(){
+    if(!PL.aie.reply.trim()){toast('Paste ChatGPT’s reply first.');return;}
+    var b=this;plBusy(true,b,'Checking…');
+    planCall('ai_parse',{text:PL.aie.reply,days:0}).then(function(j){
+      plBusy(false,b);PL.aie.err='';
+      var c=PL.cur,p=j.plan;
+      var diff=plAiMerge(c.plan||[],p);
+      p.name=c.training.programme||c.store.name||'';
+      PL.ai.rationale=j.rationale||'';
+      var live=c.training.code==='live'||c.training.code==='warn';
+      PL.mode=live?'edit':'new';PL.cycles=live?(c.state.totalCycles||8):(Number(c.details.blockCycles)||8);
+      plStartDraft(p,'AI',j.warnings||[],diff);
+    },function(e){plBusy(false,b);PL.aie.err=e.message;renderPlan();});
+  });}
+}
 function plIsoDate(v){
   var t=String(v||'').trim(),m;
   if((m=t.match(/^(\d{4})-(\d{2})-(\d{2})/))){return m[1]+'-'+m[2]+'-'+m[3];}
