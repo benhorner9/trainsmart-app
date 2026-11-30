@@ -2316,7 +2316,7 @@ function plClient(){
   if(t.code==='live'||t.code==='warn'){tb='<button class="btn primary block" type="button" data-pla="edit">Edit this plan</button><div class="plbtns"><button class="btn ghost" type="button" data-pla="new">New block</button><button class="btn ghost" type="button" data-pla="end">End block now</button></div>';}
   else if(t.code==='ready'){tb='<button class="btn primary block" type="button" data-pla="start">Start this plan</button><div class="plbtns"><button class="btn ghost" type="button" data-pla="editfirst">Edit, then start</button><button class="btn ghost" type="button" data-pla="new">Different plan</button></div>';}
   else{tb='<button class="btn primary block" type="button" data-pla="new">Set up a new block</button>';}
-  var info=[t.programme,s.source?'from '+(s.source==='AI'?'ChatGPT':s.source.toLowerCase()):'',s.published?'published '+s.published:''].filter(Boolean).join(' · ');
+  var info=[t.programme,s.source?'from '+(s.source==='AI'?'ChatGPT':s.source.toLowerCase()):'',s.published?'published '+plWhen(s.published):''].filter(Boolean).join(' · ');
   var tg=m.targets||{};
   var mb=(m.code==='review'?'<button class="btn primary block" type="button" data-pla="approve">Approve these numbers</button>':'')+
     '<button class="btn '+(m.code==='live'||m.code==='review'?'ghost':'primary')+' block" type="button" data-pla="meals">'+(m.code==='live'?'Change meals':'Set up meals')+'</button>';
@@ -2587,6 +2587,7 @@ function wirePlan(v){
   });}
 }
 function plKeepNut(){var w=$('#plw');if(w&&PL.nut){PL.nut.weight=w.value.trim();PL.nut.sel=PL.nut.sel||{};[['goal','plgoal'],['steps','plsteps'],['meals','plmeals'],['diet','pldiet'],['mealStyle','plstyle']].forEach(function(f){var x=$('#'+f[1]);if(x&&x.value){PL.nut.sel[f[0]]=x.value;}});}}
+function plWhen(v){var m=String(v||'').match(/^\w{3} (\w{3}) (\d{1,2}) (\d{4}) (\d{2}):(\d{2})/);return m?m[2]+' '+m[1]+' '+m[3]+' '+m[4]+':'+m[5]:String(v||'');}
 function plIsoDate(v){
   var t=String(v||'').trim(),m;
   if((m=t.match(/^(\d{4})-(\d{2})-(\d{2})/))){return m[1]+'-'+m[2]+'-'+m[3];}
