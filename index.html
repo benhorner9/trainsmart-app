@@ -353,6 +353,33 @@ details.amts li::before{content:'';position:absolute;left:0;top:9px;width:5px;he
 .sum .why{font-size:13px;color:var(--mute)}
 .toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:40;background:var(--chalk);color:var(--ink);padding:11px 16px;border-radius:12px;font:600 14px/1.3 var(--font-body);max-width:88%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 @media(prefers-reduced-motion:no-preference){.view{animation:in .18s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}}
+/* coach plan manager */
+.plback{align-self:flex-start;min-height:0;padding:8px 12px;font-size:14px}
+.ptitle{font:700 19px/1.25 var(--font-body)}
+.plbtns{display:flex;gap:8px;flex-wrap:wrap}
+.plbtns .btn{flex:1 1 40%}
+.btn.pldanger{color:var(--bad);border-color:rgba(255,107,107,.4)}
+.plrow>span:first-child{min-width:0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:middle}
+.dot.good{background:var(--good)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.plsess{gap:10px}
+.plsname{flex:1;min-width:0;min-height:44px;padding:0 12px;background:var(--ink);border:1px solid var(--line);border-radius:10px;font:700 16px/1 var(--font-body);color:var(--chalk)}
+.plex{display:flex;flex-direction:column;gap:8px;padding:12px 0 2px;border-top:1px solid var(--line)}
+.plexb{display:flex;gap:6px}
+.plsm{min-height:0;padding:6px 10px;font-size:13px}
+.plgrid{display:grid;grid-template-columns:.8fr 1.1fr 1.2fr 1fr;gap:6px}
+.plgrid .plin{padding:0 8px}
+.card>.row .st{font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap;background:rgba(143,164,173,.15);color:var(--mute)}
+.card>.row .st.bad{background:rgba(255,107,107,.15);color:var(--bad)}
+.card>.row .st.warn{background:rgba(255,157,77,.15);color:var(--warn)}
+.card>.row .st.good{background:rgba(93,211,158,.15);color:var(--good)}
+.plgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.plin{width:100%;min-height:44px;padding:0 10px;background:var(--ink);border:1px solid var(--line);border-radius:10px;font-size:16px;color:var(--chalk)}
+.plcode{width:100%;min-height:150px;padding:10px;background:var(--ink);border:1px solid var(--line);border-radius:10px;font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--chalk);resize:vertical}
+.plcheck{display:flex;gap:10px;align-items:center;font-size:15px}
+.plcheck input{width:20px;height:20px}
+.card .field select.csearch{padding:11px 12px}
+.card details.amts summary .meta{margin:0 auto 0 6px}
 </style>
 </head>
 <body>
@@ -361,7 +388,7 @@ details.amts li::before{content:'';position:absolute;left:0;top:9px;width:5px;he
     <div class="brand"><span class="wordmark" id="brandName">TrainSmart</span></div>
     <span class="pill" id="modePill">Demo</span><span class="avatar" id="avatar" hidden></span>
   </header>
-  <div class="coachbar" id="coachbar" hidden><span>Coaching <b id="coachwho"></b></span><span class="cbtns"><button class="btn ghost" type="button" id="coachcardio">+ Cardio</button><button class="btn ghost" type="button" id="coachswitch">Switch client</button></span></div>
+  <div class="coachbar" id="coachbar" hidden><span>Coaching <b id="coachwho"></b></span><span class="cbtns"><button class="btn ghost" type="button" id="coachplan">Plan</button><button class="btn ghost" type="button" id="coachcardio">+ Cardio</button><button class="btn ghost" type="button" id="coachswitch">Clients</button></span></div>
   <main id="main">
     <section class="view" id="view-home" hidden></section>
     <section class="view" id="view-log" hidden></section>
@@ -782,7 +809,7 @@ function setPill(){
   var test=testing();
   p.hidden=BOOT!=='demo'&&!test&&!COACHMODE;a.hidden=!LIVE;
   p.textContent=COACHMODE?'Coach':test?'Test':'Demo';p.className='pill'+(COACHMODE?' good':test?' warn':'');
-  var cb=$('#coachbar');if(cb){cb.hidden=!(COACHMODE&&BOOT!=='coach');$('#coachwho').textContent=coachName;}
+  var cb=$('#coachbar');if(cb){cb.hidden=!(COACHMODE&&BOOT!=='coach'&&BOOT!=='plan');$('#coachwho').textContent=coachName;}
   if(test){p.title='Test tabs: '+Object.keys(TESTTABS).map(function(k){return k+(TESTTABS[k]?' on':' off');}).join(', ');}
   if(LIVE){a.textContent=(CFG.client||'?').charAt(0).toUpperCase();a.title=CFG.client;}
   $$('#nav [data-tab]').forEach(function(n){n.hidden=!tabOn(n.getAttribute('data-tab'));});
@@ -2171,7 +2198,7 @@ function renderCoach(){
   var rec=q?[]:coachRecent().filter(function(r){return coachList.some(function(c){return c.token===r.token;});}).slice(0,4);
   if(!coachGroup&&!coachGroupErr){loadCoachGroup();}
   if(!cBook&&!cBookErr){loadCoachBook();}
-  v.innerHTML='<div class="title"><div class="eyebrow">Coach</div><div class="h1">Your clients</div></div>'+(q?'':coachGroupCard()+coachBookCard())+
+  v.innerHTML='<div class="title"><div class="eyebrow">Coach</div><div class="h1">Your clients</div></div>'+(q?'':plansCard()+coachGroupCard()+coachBookCard())+
     '<input class="csearch" id="csearch" type="search" placeholder="Find a client" autocomplete="off" value="'+esc(coachQuery)+'">'+
     (rec.length?'<div class="eyebrow">Recent</div><div class="recent">'+rec.map(function(r){return '<button class="chip" type="button" data-tok="'+esc(r.token)+'">'+esc(r.name)+'</button>';}).join('')+'</div>':'')+
     '<div class="eyebrow">'+real.length+' active client'+(real.length===1?'':'s')+'</div><div class="clist">'+(real.map(row).join('')||'<div class="meta">No clients match.</div>')+'</div>'+
@@ -2182,6 +2209,7 @@ function renderCoach(){
     var c=coachList.filter(function(x){return x.token===b.dataset.tok;})[0];if(c){pickClient(c);}
   });});
   wireCoachGroup(v);wireCoachBook(v);
+  var cp=$('#cplans',v);if(cp){cp.addEventListener('click',function(){openPlans();});}
 }
 function pickClient(c,hash){
   var rec=coachRecent().filter(function(r){return r.token!==c.token;});
@@ -2197,6 +2225,381 @@ function pickClient(c,hash){
   startLive();
 }
 
+/* ---------- coach: plan manager (training + meals for every client) ---------- */
+var PL={list:null,err:'',st:{},stErr:{},queue:[],busy:0,filter:'need',scr:'list',tok:'',cur:null,curErr:'',draft:null,mode:'new',cycles:8,
+  presets:null,presetErr:'',presetDays:0,ai:{brief:'',prompt:'',reply:'',days:3,rationale:'',err:''},warn:[],working:false,err:'',nut:null};
+function planCall(op,extra,ms){
+  return apiCall(Object.assign({action:'coach_plan',coach:COACH,op:op},extra||{}),ms||90000).then(function(j){
+    if(!j||!j.ok){var e=new Error((j&&j.message)||'Something went wrong.');e.problems=j&&j.problems;throw e;}
+    return j;
+  });
+}
+function plClone(x){return JSON.parse(JSON.stringify(x));}
+function plCls(code){return code==='live'?'good':(code==='broken'?'bad':(code==='warn'||code==='review'||code==='ready')?'warn':'');}
+function plWord(code){return {live:'Live',warn:'Check',review:'Approve',ready:'Not started',broken:'Fix',none:'Not set',off:'Off',done:'Finished'}[code]||'…';}
+function plNeeds(st){return !st||st.training.code!=='live'||st.meals.code!=='live';}
+function openPlans(tok,name){
+  COACHMODE=true;BOOT='plan';LIVE=false;closeSheet();PL.err='';
+  if(tok){PL.tok=tok;PL.scr='client';PL.cur=null;PL.curErr='';loadPlanClient(tok);}else{PL.scr='list';}
+  if(location.hash){history.replaceState(null,'',location.pathname+location.search);}
+  route();
+  if(!PL.list){loadPlanList();}
+}
+function loadPlanList(){
+  PL.err='';
+  planCall('list',{},30000).then(function(j){PL.list=j.clients||[];PL.queue=PL.list.map(function(c){return c.token;});plPump();if(BOOT==='plan'){renderPlan();}},
+    function(e){PL.err=e.message;if(BOOT==='plan'){renderPlan();}});
+}
+function plPump(){
+  while(PL.busy<8&&PL.queue.length){
+    (function(tok){
+      PL.busy++;
+      planCall('status',{token:tok,fresh:!!PL.fresh},60000).then(function(j){PL.st[tok]={training:j.training,meals:j.meals};delete PL.stErr[tok];},function(e){PL.stErr[tok]=e.message;})
+        .then(function(){PL.busy--;plPump();if(BOOT==='plan'&&PL.scr==='list'){renderPlan();}});
+    })(PL.queue.shift());
+  }
+}
+function loadPlanClient(tok){
+  planCall('get',{token:tok}).then(function(j){
+    if(PL.tok!==tok){return;}
+    PL.cur=j;PL.curErr='';PL.st[tok]={training:j.training,meals:j.meals};if(BOOT==='plan'){renderPlan();}
+  },function(e){if(PL.tok!==tok){return;}PL.curErr=e.message;if(BOOT==='plan'){renderPlan();}});
+}
+function plBack(label,to){return '<button class="btn ghost plback" type="button" data-plto="'+to+'">‹ '+esc(label)+'</button>';}
+function renderPlan(){
+  var v=$('#view-home');
+  var fn={list:plList,client:plClient,source:plSource,ai:plAi,editor:plEditor,meals:plMeals,details:plDetails}[PL.scr]||plList;
+  v.innerHTML=fn();
+  wirePlan(v);
+  $('#main').scrollTop=PL.keepScroll||0;PL.keepScroll=0;
+}
+function plGo(scr){PL.scr=scr;PL.err='';renderPlan();$('#main').scrollTop=0;}
+
+/* list */
+function plList(){
+  if(PL.err&&!PL.list){return plBack('Clients','clients')+'<div class="card quiet"><div class="eyebrow">Plans</div><div class="meta">'+esc(PL.err)+'</div><button class="btn primary block" type="button" id="plretry">Try again</button></div>';}
+  if(!PL.list){return plBack('Clients','clients')+'<div class="card quiet"><div class="eyebrow">Plans</div><div class="h1">Loading</div><div class="bar"><i class="load"></i></div></div>';}
+  var real=PL.list.filter(function(c){return !c.test;}),tests=PL.list.filter(function(c){return c.test;});
+  var loaded=real.filter(function(c){return PL.st[c.token];}).length;
+  var need=real.filter(function(c){return PL.st[c.token]&&plNeeds(PL.st[c.token]);});
+  var shown=PL.filter==='need'?need:real;
+  var row=function(c){
+    var st=PL.st[c.token],e=PL.stErr[c.token];
+    var t=st?st.training:null,m=st?st.meals:null;
+    var worst=!st?'':(t.code==='broken'||m.code==='broken')?'bad':plNeeds(st)?'warn':'good';
+    return '<button class="crow plrow" type="button" data-ptok="'+esc(c.token)+'"><span><b>'+esc(c.name)+'</b>'+
+      (st?'<span class="meta"><i class="dot '+plCls(t.code)+'"></i>Training · '+esc(t.text)+'</span><span class="meta"><i class="dot '+plCls(m.code)+'"></i>Meals · '+esc(m.text)+'</span>'
+        :'<span class="meta">'+(e?'Couldn’t check: '+esc(e):'Checking…')+'</span>')+'</span>'+
+      (st?'<span class="st '+worst+'">'+(worst==='good'?'Live':worst==='bad'?'Fix':'Action')+'</span>':'')+'</button>';
+  };
+  return plBack('Clients','clients')+'<div class="title"><div class="eyebrow">Coach</div><div class="h1">Plans</div><div class="meta">Training and meals for every client.'+(loaded<real.length?' Checking '+loaded+' of '+real.length+'…':'')+'</div></div>'+
+    '<div class="chips"><button class="chip'+(PL.filter==='need'?' on':'')+'" type="button" data-plf="need">Need you <span class="ct">'+need.length+'</span></button><button class="chip'+(PL.filter==='all'?' on':'')+'" type="button" data-plf="all">All <span class="ct">'+real.length+'</span></button><button class="chip" type="button" id="plrefresh">Refresh</button></div>'+
+    '<div class="clist">'+(shown.map(row).join('')||'<div class="meta">'+(loaded<real.length?'Still checking…':'Everyone’s training and meals are live.')+'</div>')+'</div>'+
+    (tests.length?'<div class="eyebrow">Test clients</div><div class="clist">'+tests.map(row).join('')+'</div>':'');
+}
+
+/* client */
+function plExLine(x){return esc(x.name)+' <span class="meta">'+esc(x.sets+' × '+x.reps)+(x.rest?' · '+esc(x.rest):'')+(x.load!=null&&x.load!==''?' · '+esc(x.load)+' kg':'')+'</span>';}
+function plSessions(plan,open){
+  return plan.map(function(s,i){
+    return '<details class="amts"'+(open?' open':'')+'><summary>'+esc(s.name||('Session '+(i+1)))+' <span class="meta">· '+s.exercises.length+' exercise'+(s.exercises.length===1?'':'s')+'</span></summary><ul>'+
+      s.exercises.map(function(x){return '<li>'+plExLine(x)+'</li>';}).join('')+'</ul></details>';
+  }).join('');
+}
+function plClient(){
+  var head=plBack('Plans','list');
+  if(PL.curErr){return head+'<div class="card quiet"><div class="meta">'+esc(PL.curErr)+'</div><button class="btn primary block" type="button" id="plcretry">Try again</button></div>';}
+  var c=PL.cur;
+  if(!c){var nm=(PL.list||[]).filter(function(x){return x.token===PL.tok;})[0];return head+'<div class="card quiet"><div class="eyebrow">'+esc(nm?nm.name:'Client')+'</div><div class="h1">Loading plan</div><div class="bar"><i class="load"></i></div></div>';}
+  var t=c.training,m=c.meals,d=c.details||{},s=c.store||{};
+  var tb='';
+  if(t.code==='live'||t.code==='warn'){tb='<button class="btn primary block" type="button" data-pla="edit">Edit this plan</button><div class="plbtns"><button class="btn ghost" type="button" data-pla="new">New block</button><button class="btn ghost" type="button" data-pla="end">End block now</button></div>';}
+  else if(t.code==='ready'){tb='<button class="btn primary block" type="button" data-pla="start">Start this plan</button><div class="plbtns"><button class="btn ghost" type="button" data-pla="editfirst">Edit, then start</button><button class="btn ghost" type="button" data-pla="new">Different plan</button></div>';}
+  else{tb='<button class="btn primary block" type="button" data-pla="new">Set up a new block</button>';}
+  var info=[t.programme,s.source?'from '+(s.source==='AI'?'ChatGPT':s.source.toLowerCase()):'',s.published?'published '+s.published:''].filter(Boolean).join(' · ');
+  var tg=m.targets||{};
+  var mb=(m.code==='review'?'<button class="btn primary block" type="button" data-pla="approve">Approve these numbers</button>':'')+
+    '<button class="btn '+(m.code==='live'||m.code==='review'?'ghost':'primary')+' block" type="button" data-pla="meals">'+(m.code==='live'?'Change meals':'Set up meals')+'</button>';
+  var who=[d.sex?d.sex.charAt(0)+d.sex.slice(1).toLowerCase():'',d.age?d.age+' yrs':'',d.height?d.height+' cm':'',d.goal,d.exp,d.days?d.days+' days a week':'',d.location].filter(Boolean).join(' · ');
+  return head+'<div class="title"><div class="eyebrow">Plan</div><div class="h1">'+esc(c.name)+'</div></div>'+
+    (PL.err?'<div class="banner warn"><div>'+esc(PL.err)+'</div></div>':'')+
+    '<div class="card"><div class="row"><div class="eyebrow">Training</div><span class="st '+plCls(t.code)+'">'+plWord(t.code)+'</span></div>'+
+      '<div class="ptitle">'+esc(t.text)+'</div>'+(info?'<div class="meta">'+esc(info)+'</div>':'')+
+      (c.plan&&c.plan.length?plSessions(c.plan,false):'')+tb+'</div>'+
+    '<div class="card"><div class="row"><div class="eyebrow">Meals</div><span class="st '+plCls(m.code)+'">'+plWord(m.code)+'</span></div>'+
+      '<div class="ptitle">'+esc(m.code==='live'?tg.calories+' kcal · P'+tg.protein+' F'+tg.fats+' C'+tg.carbs:m.text)+'</div>'+
+      (tg.calories?'<div class="meta">'+(m.mode==='coach'?'Your numbers':m.review&&m.approved?'Approved by you':'Worked out from their details')+(d.nutWeight?' · weight used '+esc(d.nutWeight)+' kg':'')+' · '+esc(tg.mealsPerDay||d.meals||3)+' meals a day</div>':'')+mb+'</div>'+
+    '<div class="card"><div class="eyebrow">Details</div><div class="meta">'+esc(who||'Not filled in yet')+'</div><button class="btn ghost block" type="button" data-pla="details">Edit details</button></div>'+
+    '<button class="btn ghost block pldanger" type="button" data-pla="reset">Clear plan and start again</button>';
+}
+
+/* choose where the new plan comes from */
+function plSource(){
+  var c=PL.cur,has=c&&c.plan&&c.plan.length;
+  var days=Number((c&&c.details&&c.details.days)||0);
+  if(!PL.presetDays){PL.presetDays=days||0;}
+  var pl='';
+  if(PL.presetErr){pl='<div class="meta">'+esc(PL.presetErr)+'</div>';}
+  else if(!PL.presets){pl='<div class="meta">Loading presets…</div>';}
+  else{
+    var loc=String((c&&c.details&&c.details.location)||'').replace(' / Gym','');
+    var list=PL.presets.plans.filter(function(p){return (!PL.presetDays||p.days===PL.presetDays);});
+    list.sort(function(a,b){var x=(a.location===loc?0:1)-(b.location===loc?0:1);return x||a.name.localeCompare(b.name);});
+    pl='<div class="chips">'+[0,1,2,3,4,5].map(function(n){return '<button class="chip'+(PL.presetDays===n?' on':'')+'" type="button" data-pld="'+n+'">'+(n?n+'-day':'All')+'</button>';}).join('')+'</div>'+
+      '<select class="csearch" id="plpreset"><option value="">Pick a preset plan…</option>'+list.map(function(p){return '<option value="'+esc(p.name)+'">'+esc(p.name)+'</option>';}).join('')+'</select>'+
+      '<button class="btn primary block" type="button" id="plpresetgo">Use this preset</button>';
+  }
+  return plBack(c?c.name:'Plan','client')+'<div class="title"><div class="eyebrow">New block · step 1</div><div class="h1">Where’s the plan from?</div><div class="meta">You can change anything on the next screen before it goes live.</div></div>'+
+    (PL.err?'<div class="banner warn"><div>'+esc(PL.err)+'</div></div>':'')+
+    (has?'<div class="card"><div class="eyebrow">Keep their current plan</div><div class="meta">'+esc((c.training.programme||'Current plan')+' · '+c.plan.length+' sessions')+'</div><button class="btn ghost block" type="button" id="plkeep">Use current plan</button></div>':'')+
+    '<div class="card"><div class="eyebrow">Preset plan</div>'+pl+'</div>'+
+    '<div class="card"><div class="eyebrow">ChatGPT</div><div class="meta">Write a brief, copy the prompt into ChatGPT, paste the reply back.</div><button class="btn ghost block" type="button" id="plai">Use ChatGPT</button></div>'+
+    '<div class="card"><div class="eyebrow">Write my own</div><button class="btn ghost block" type="button" id="plblank">Start from blank</button></div>';
+}
+
+/* ChatGPT */
+function plAi(){
+  var a=PL.ai,c=PL.cur;
+  return plBack('Back','source')+'<div class="title"><div class="eyebrow">New block · ChatGPT</div><div class="h1">AI plan</div></div>'+
+    '<div class="card"><label class="field"><span class="eyebrow">Your brief</span><textarea id="plbrief" placeholder="Injuries, what to focus on, what they enjoy, kit at home…">'+esc(a.brief)+'</textarea></label>'+
+    '<div class="eyebrow">Sessions a week</div><div class="chips">'+[1,2,3,4,5,6].map(function(n){return '<button class="chip'+(a.days===n?' on':'')+'" type="button" data-plad="'+n+'">'+n+'</button>';}).join('')+'</div>'+
+    '<button class="btn primary block" type="button" id="plprompt"'+(PL.working?' disabled':'')+'>'+(a.prompt?'Make the prompt again':'Make the prompt')+'</button></div>'+
+    (a.prompt?'<div class="card"><div class="eyebrow">1 · Copy this into ChatGPT</div><textarea class="plcode" readonly id="plprompttxt">'+esc(a.prompt)+'</textarea>'+
+      '<div class="plbtns"><button class="btn primary" type="button" id="plcopy">Copy prompt</button><a class="btn ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT</a></div></div>'+
+      '<div class="card"><div class="eyebrow">2 · Paste ChatGPT’s reply</div><textarea class="plcode" id="plreply" placeholder="Paste the whole reply here">'+esc(a.reply)+'</textarea>'+
+      (a.err?'<div class="banner warn"><div>'+esc(a.err)+'</div></div>':'')+
+      '<button class="btn primary block" type="button" id="plread"'+(PL.working?' disabled':'')+'>Read the reply</button></div>':'');
+}
+
+/* editor */
+function plField(label,k,s,e,val,type,extra){
+  return '<label class="field plf'+(extra||'')+'"><span class="eyebrow">'+label+'</span><input class="plin" data-pls="'+s+'" data-ple="'+e+'" data-plk="'+k+'" value="'+esc(val==null?'':val)+'"'+(type==='num'?' inputmode="decimal"':'')+(k==='name'?' list="plexlist" autocomplete="off"':'')+'></label>';
+}
+function plEditor(){
+  var d=PL.draft,c=PL.cur,edit=PL.mode==='edit';
+  var sess=d.sessions.map(function(s,i){
+    return '<div class="card plsess"><div class="row"><input class="plsname" data-pls="'+i+'" data-ple="-1" data-plk="name" value="'+esc(s.name)+'" placeholder="Session '+(i+1)+' name">'+
+      (d.sessions.length>1?'<button class="btn ghost plsm" type="button" data-pldel="'+i+'">Remove</button>':'')+'</div>'+
+      s.exercises.map(function(x,j){
+        return '<div class="plex"><div class="row"><span class="eyebrow">Exercise '+(j+1)+'</span><span class="plexb">'+
+          (j>0?'<button class="btn ghost plsm" type="button" data-plup="'+i+':'+j+'" aria-label="Move up">↑</button>':'')+
+          '<button class="btn ghost plsm" type="button" data-plxdel="'+i+':'+j+'">Remove</button></span></div>'+
+          plField('Exercise','name',i,j,x.name,'',' wide')+
+          '<div class="plgrid">'+plField('Sets','sets',i,j,x.sets,'num')+plField('Reps','reps',i,j,x.reps)+plField('Rest','rest',i,j,x.rest)+plField('Load kg','load',i,j,x.load,'num')+'</div>'+
+          plField('Notes for the client','notes',i,j,x.notes,'',' wide')+'</div>';
+      }).join('')+
+      (s.exercises.length<8?'<button class="btn ghost block" type="button" data-pladd="'+i+'">+ Exercise</button>':'')+'</div>';
+  }).join('');
+  var cyc=PL.cycles;
+  var dl=PL.presets?'<datalist id="plexlist">'+PL.presets.exercises.map(function(n){return '<option value="'+esc(n)+'">';}).join('')+'</datalist>':'';
+  return plBack('Back',edit?'client':'source')+'<div class="title"><div class="eyebrow">'+(edit?'Change plan · progress kept':'New block · step 2')+'</div><div class="h1">'+(edit?'Edit plan':'Check the plan')+'</div><div class="meta">'+esc(c?c.name:'')+'</div></div>'+
+    (PL.warn.length?'<div class="banner warn"><div><b>Check these</b><ul>'+PL.warn.map(function(w){return '<li>'+esc(w)+'</li>';}).join('')+'</ul></div></div>':'')+
+    (PL.ai.rationale&&d.source==='AI'?'<div class="card quiet"><div class="eyebrow">ChatGPT’s reasoning</div><div class="meta fbtext">'+esc(PL.ai.rationale)+'</div></div>':'')+
+    '<div class="card"><label class="field"><span class="eyebrow">Plan name</span><input class="plin" id="plname" value="'+esc(d.name)+'" placeholder="e.g. Lean & Strong • Home • 3-Day"></label></div>'+
+    sess+(d.sessions.length<6?'<button class="btn ghost block" type="button" id="pladdsess">+ Add a session</button>':'')+
+    '<div class="card"><div class="eyebrow">Length of block</div><div class="chips">'+(PL.cur?PL.cur.cycles:[4,6,8,10,12,16]).map(function(n){return '<button class="chip'+(cyc===n?' on':'')+'" type="button" data-plc="'+n+'">'+n+' cycles</button>';}).join('')+'</div>'+
+    '<div class="meta">One cycle = every session once.'+(edit&&c?' They’re on cycle '+c.training.cycle+'.':'')+'</div></div>'+
+    (PL.err?'<div class="banner warn"><div>'+esc(PL.err)+'</div></div>':'')+
+    '<button class="btn primary block" type="button" id="plpublish"'+(PL.working?' disabled':'')+'>'+(edit?'Save changes':'Start this block')+'</button>'+dl;
+}
+
+/* meals */
+function plSelect(id,list,val,label){return '<label class="field"><span class="eyebrow">'+label+'</span><select class="csearch" id="'+id+'">'+(val&&list.indexOf(val)<0?'<option value="">'+esc(val)+'</option>':(!val?'<option value="">Pick…</option>':''))+list.map(function(o){return '<option'+(o===val?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select></label>';}
+function plMeals(){
+  var c=PL.cur,L=c.lists,m=c.meals,n=PL.nut,d=Object.assign({},c.details,n.sel||{});
+  var tv=n.values,sum=(Number(tv.protein)||0)*4+(Number(tv.carbs)||0)*4+(Number(tv.fats)||0)*9;
+  var calc=m.calc||{};
+  return plBack(c.name,'client')+'<div class="title"><div class="eyebrow">Meals</div><div class="h1">Nutrition</div><div class="meta">'+esc(m.text)+'</div></div>'+
+    '<div class="card"><label class="field"><span class="eyebrow">Weight today (kg)</span><input class="plin" id="plw" inputmode="decimal" value="'+esc(n.weight)+'" placeholder="'+esc(d.nutWeight||d.weight||'')+'"></label>'+
+    '<div class="plgrid2">'+plSelect('plgoal',L.goal,d.goal,'Goal')+plSelect('plsteps',L.steps,d.steps,'Daily steps')+plSelect('plmeals',L.meals,d.meals,'Meals a day')+plSelect('pldiet',L.diet,d.diet,'Diet')+'</div>'+
+    plSelect('plstyle',L.mealStyle,d.mealStyle,'Meal style')+'</div>'+
+    '<div class="card"><div class="eyebrow">Calories and macros</div><div class="chips">'+
+      [['auto','Worked out'],['coach','My numbers'],['off','Off']].map(function(o){return '<button class="chip'+(n.mode===o[0]?' on':'')+'" type="button" data-plm="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div>'+
+    (n.mode==='auto'?'<div class="meta">'+(calc.calories?'From their details: '+calc.calories+' kcal · P'+(calc.protein||0)+' F'+(calc.fats||0)+' C'+(calc.carbs||0)+'. Saving recalculates with the weight above.':'Fill in weight, height, age and goal so this can be worked out.')+'</div>':'')+
+    (n.mode==='coach'?'<div class="plgrid2">'+[['calories','Calories'],['protein','Protein g'],['fats','Fats g'],['carbs','Carbs g']].map(function(f){return '<label class="field"><span class="eyebrow">'+f[1]+'</span><input class="plin" data-pln="'+f[0]+'" inputmode="numeric" value="'+esc(tv[f[0]]==null?'':tv[f[0]])+'"></label>';}).join('')+'</div>'+
+      '<div class="meta" id="plsum">Macros add up to '+fmt(sum)+' kcal</div>':'')+
+    (n.mode==='off'?'<div class="meta">Their Meals tab will say the plan is being updated.</div>':'')+'</div>'+
+    (PL.err?'<div class="banner warn"><div>'+esc(PL.err)+'</div></div>':'')+
+    '<button class="btn primary block" type="button" id="plnutsave"'+(PL.working?' disabled':'')+'>Save meals</button>';
+}
+
+/* details */
+function plDetails(){
+  var c=PL.cur,d=c.details,L=c.lists;
+  var dob=plIsoDate(d.dob);PL.dobIso=dob;
+  return plBack(c.name,'client')+'<div class="title"><div class="eyebrow">Details</div><div class="h1">About them</div><div class="meta">These set their recommended plan and calories.</div></div>'+
+    '<div class="card"><div class="plgrid2">'+plSelect('pdsex',L.sex,d.sex,'Sex')+
+    '<label class="field"><span class="eyebrow">Date of birth</span><input class="plin" type="date" id="pddob" value="'+esc(dob)+'"></label>'+
+    '<label class="field"><span class="eyebrow">Height (cm)</span><input class="plin" id="pdheight" inputmode="decimal" value="'+esc(d.height)+'"></label>'+
+    '<label class="field"><span class="eyebrow">Starting weight (kg)</span><input class="plin" id="pdweight" inputmode="decimal" value="'+esc(d.weight)+'"></label>'+
+    plSelect('pdgoal',L.goal,d.goal,'Goal')+plSelect('pdexp',L.exp,d.exp,'Experience')+plSelect('pddays',L.days,d.days,'Days a week')+plSelect('pdloc',L.location,d.location,'Where they train')+
+    plSelect('pdlimits',L.limits,d.limits,'Limitations')+plSelect('pdstyle',L.style,d.style,'Training style')+plSelect('pdlen',L.length,d.length,'Session length')+plSelect('pdequip',L.equipment,d.equipment,'Equipment')+
+    '</div></div>'+(PL.err?'<div class="banner warn"><div>'+esc(PL.err)+'</div></div>':'')+
+    '<button class="btn primary block" type="button" id="pdsave"'+(PL.working?' disabled':'')+'>Save details</button>';
+}
+
+/* actions */
+function plStartDraft(plan,source,warn){
+  PL.draft={name:plan.name||'',source:source||plan.source||'Manual',sessions:plClone(plan.sessions||plan).map(function(s){return {name:s.name||'',exercises:(s.exercises||[]).map(function(x){return {name:x.name||'',sets:x.sets||'',reps:x.reps||'',rest:x.rest||'',load:x.load==null?'':x.load,inc:x.inc==null?2.5:x.inc,notes:x.notes||''};})};})};
+  PL.warn=warn||[];
+  if(!PL.presets&&!PL.presetErr){plLoadPresets();}
+  plGo('editor');
+}
+function plLoadPresets(){
+  planCall('presets',{},60000).then(function(j){PL.presets={plans:j.plans||[],exercises:j.exercises||[]};if(BOOT==='plan'&&(PL.scr==='source'||PL.scr==='editor')){PL.keepScroll=$('#main').scrollTop;renderPlan();}},
+    function(e){PL.presetErr=e.message;if(BOOT==='plan'&&PL.scr==='source'){renderPlan();}});
+}
+function plBusy(on,btn,text){PL.working=on;if(btn){btn.disabled=on;if(on){btn.dataset.t=btn.textContent;btn.textContent=text||'Working…';}else if(btn.dataset.t){btn.textContent=btn.dataset.t;}}}
+function plAfter(j,msg){
+  PL.cur=j.name?j:PL.cur;
+  if(j.training){PL.st[PL.tok]={training:j.training,meals:j.meals};}
+  if(msg){toast(msg);}
+  loadPlanClient(PL.tok);
+}
+function plConfirm(title,body,go,label,extra){
+  openSheet('<div class="eyebrow">Check</div><div class="ptitle">'+esc(title)+'</div><div class="meta">'+body+'</div>'+(extra||'')+
+    '<button class="btn primary block" type="button" id="plyes">'+esc(label)+'</button><button class="btn ghost block" type="button" id="plno">Cancel</button>');
+  $('#plno').addEventListener('click',closeSheet);
+  $('#plyes').addEventListener('click',function(){var b=this;plBusy(true,b);go(b);});
+}
+function plRun(op,extra,b,msg,after){
+  planCall(op,Object.assign({token:PL.tok},extra||{})).then(function(j){
+    plBusy(false,b);closeSheet();PL.err='';
+    if(after){after(j);}
+    plAfter(j,j.message||msg);PL.scr='client';renderPlan();
+  },function(e){
+    plBusy(false,b);closeSheet();
+    PL.err=e.message+(e.problems&&e.problems.length>1?' ('+(e.problems.length-1)+' more)':'');renderPlan();
+  });
+}
+function plCyclesPick(cur){return '<div class="chips" id="plcyc">'+[4,6,8,10,12,16].map(function(n){return '<button class="chip'+(n===cur?' on':'')+'" type="button" data-plcy="'+n+'">'+n+'</button>';}).join('')+'</div><div class="meta">Cycles in this block</div>';}
+function plAction(a){
+  var c=PL.cur;if(!c){return;}
+  var cyc=Number(c.details.blockCycles)||c.state.totalCycles||8;
+  if(a==='edit'){PL.mode='edit';PL.cycles=c.state.totalCycles||cyc;plStartDraft({name:c.training.programme||c.store.name,sessions:c.plan},c.store.source||'Manual');return;}
+  if(a==='editfirst'){PL.mode='new';PL.cycles=cyc;plStartDraft({name:c.training.programme||c.details.active,sessions:c.plan},c.store.source||'Sheet');return;}
+  if(a==='new'){PL.mode='new';PL.cycles=cyc;PL.err='';if(!PL.presets&&!PL.presetErr){plLoadPresets();}plGo('source');return;}
+  if(a==='meals'){PL.nut={weight:'',mode:c.meals.mode||'auto',values:{calories:c.store.nutValues.calories||(c.meals.calc||{}).calories||'',protein:c.store.nutValues.protein||(c.meals.calc||{}).protein||'',fats:c.store.nutValues.fats||(c.meals.calc||{}).fats||'',carbs:c.store.nutValues.carbs||(c.meals.calc||{}).carbs||''}};plGo('meals');return;}
+  if(a==='details'){plGo('details');return;}
+  if(a==='start'){
+    var pick=cyc;
+    plConfirm('Start '+(c.training.programme||'this plan')+'?','They start at cycle 1, session 1. The app shows it straight away.',function(b){plRun('start',{cycles:pick},b,'Block started.');},'Start block',plCyclesPick(pick));
+    $$('[data-plcy]').forEach(function(x){x.addEventListener('click',function(){pick=Number(x.dataset.plcy);$$('[data-plcy]').forEach(function(y){y.classList.toggle('on',y===x);});});});
+    return;
+  }
+  if(a==='end'){plConfirm('End '+c.name+'’s block now?','Their app shows the block as finished. History and progress are kept. You can start a new block after.',function(b){plRun('end',{},b,'Block ended.');},'End block');return;}
+  if(a==='approve'){plConfirm('Approve '+(c.meals.targets.calories||'')+' kcal?',esc(c.meals.review||'')+'<br>Their Meals tab goes live with these numbers. If their details change and it needs checking again, it’ll ask you again.',function(b){planCall('nutrition',{token:PL.tok,approve:true}).then(function(j){plBusy(false,b);closeSheet();PL.cur=j;PL.st[PL.tok]={training:j.training,meals:j.meals};toast('Meals approved.');renderPlan();},function(e){plBusy(false,b);closeSheet();PL.err=e.message;renderPlan();});},'Approve');return;}
+  if(a==='reset'){
+    plConfirm('Clear '+c.name+'’s plan?','Their training plan is emptied and any live block stops. Logged sessions and progress history are kept.',function(b){plRun('reset',{meals:!!($('#plresetmeals')&&$('#plresetmeals').checked)},b,'Plan cleared.');},'Clear plan',
+      '<label class="plcheck"><input type="checkbox" id="plresetmeals"> Switch meals off too</label>');
+  }
+}
+function plPublish(b){
+  var d=PL.draft;d.name=($('#plname')||{}).value||d.name;
+  var edit=PL.mode==='edit',c=PL.cur;
+  var body=edit?'Their cycle and session stay where they are. Changed exercises start from their new targets.':
+    (c&&c.training.code==='live'?'Their current block is archived (history kept) and this one starts at cycle 1, session 1.':'They start at cycle 1, session 1. The app shows it straight away.');
+  plConfirm(edit?'Save changes to the plan?':'Start this block?',body+' '+PL.cycles+' cycles · '+d.sessions.length+' sessions a week.',function(btn){
+    planCall('publish',{token:PL.tok,mode:PL.mode,plan:d,cycles:PL.cycles,rationale:d.source==='AI'?PL.ai.rationale:null}).then(function(j){
+      plBusy(false,btn);closeSheet();PL.err='';PL.warn=[];PL.draft=null;plAfter(j,j.message);PL.scr='client';renderPlan();
+    },function(e){plBusy(false,btn);closeSheet();PL.err=e.message+(e.problems&&e.problems.length>1?' ('+(e.problems.length-1)+' more)':'');PL.keepScroll=$('#main').scrollTop;renderPlan();});
+  },edit?'Save changes':'Start block');
+}
+function wirePlan(v){
+  $$('[data-plto]',v).forEach(function(b){b.addEventListener('click',function(){
+    var to=b.dataset.plto;
+    if(to==='clients'){coachQuery='';openCoach();return;}
+    if(to==='list'){PL.cur=null;PL.tok='';}
+    plGo(to);
+  });});
+  var r=$('#plretry',v);if(r){r.addEventListener('click',function(){PL.err='';loadPlanList();renderPlan();});}
+  r=$('#plcretry',v);if(r){r.addEventListener('click',function(){PL.curErr='';loadPlanClient(PL.tok);renderPlan();});}
+  r=$('#plrefresh',v);if(r){r.addEventListener('click',function(){PL.fresh=true;PL.st={};PL.stErr={};PL.list=null;loadPlanList();renderPlan();});}
+  $$('[data-plf]',v).forEach(function(b){b.addEventListener('click',function(){PL.filter=b.dataset.plf;renderPlan();});});
+  $$('[data-ptok]',v).forEach(function(b){b.addEventListener('click',function(){PL.tok=b.dataset.ptok;PL.cur=null;PL.curErr='';PL.err='';loadPlanClient(PL.tok);plGo('client');});});
+  $$('[data-pla]',v).forEach(function(b){b.addEventListener('click',function(){PL.err='';plAction(b.dataset.pla);});});
+  // source
+  $$('[data-pld]',v).forEach(function(b){b.addEventListener('click',function(){PL.presetDays=Number(b.dataset.pld);renderPlan();});});
+  r=$('#plkeep',v);if(r){r.addEventListener('click',function(){plStartDraft({name:PL.cur.training.programme||PL.cur.store.name,sessions:PL.cur.plan},PL.cur.store.source||'Sheet');});}
+  r=$('#plpresetgo',v);if(r){r.addEventListener('click',function(){
+    var name=$('#plpreset').value;if(!name){toast('Pick a preset first.');return;}
+    var b=this;plBusy(true,b,'Loading…');
+    planCall('preset',{token:PL.tok,name:name}).then(function(j){plBusy(false,b);plStartDraft(j.plan,'Preset');},function(e){plBusy(false,b);PL.err=e.message;renderPlan();});
+  });}
+  r=$('#plai',v);if(r){r.addEventListener('click',function(){PL.ai.brief=PL.ai.brief||(PL.cur.store.brief||'');PL.ai.days=Number(PL.cur.details.days)||3;PL.ai.err='';plGo('ai');});}
+  r=$('#plblank',v);if(r){r.addEventListener('click',function(){var n=Number(PL.cur.details.days)||3;var s=[];for(var i=0;i<n;i++){s.push({name:'SESSION '+(i+1),exercises:[{name:'',sets:3,reps:'8-12',rest:'90 sec',load:'',inc:2.5,notes:''}]});}plStartDraft({name:'',sessions:s},'Manual');});}
+  // ai
+  var br=$('#plbrief',v);if(br){br.addEventListener('input',function(){PL.ai.brief=br.value;});}
+  $$('[data-plad]',v).forEach(function(b){b.addEventListener('click',function(){PL.ai.days=Number(b.dataset.plad);renderPlan();});});
+  r=$('#plprompt',v);if(r){r.addEventListener('click',function(){
+    var b=this;plBusy(true,b,'Making…');
+    planCall('ai_prompt',{token:PL.tok,brief:PL.ai.brief,days:PL.ai.days}).then(function(j){plBusy(false,b);PL.ai.prompt=j.prompt;PL.ai.err='';renderPlan();},function(e){plBusy(false,b);PL.ai.err=e.message;renderPlan();});
+  });}
+  r=$('#plcopy',v);if(r){r.addEventListener('click',function(){
+    var t=$('#plprompttxt');var done=function(){toast('Prompt copied. Paste it into ChatGPT.');};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(PL.ai.prompt).then(done,function(){t.select();document.execCommand('copy');done();});}else{t.select();document.execCommand('copy');done();}
+  });}
+  var rp=$('#plreply',v);if(rp){rp.addEventListener('input',function(){PL.ai.reply=rp.value;});}
+  r=$('#plread',v);if(r){r.addEventListener('click',function(){
+    if(!PL.ai.reply.trim()){toast('Paste ChatGPT’s reply first.');return;}
+    var b=this;plBusy(true,b,'Reading…');
+    planCall('ai_parse',{text:PL.ai.reply,days:PL.ai.days}).then(function(j){plBusy(false,b);PL.ai.err='';PL.ai.rationale=j.rationale||'';
+      var p=j.plan;p.name=p.name||((PL.cur.details.goal?PL.cur.details.goal+' • ':'')+'AI • '+p.sessions.length+'-Day');plStartDraft(p,'AI',j.warnings||[]);},
+      function(e){plBusy(false,b);PL.ai.err=e.message;renderPlan();});
+  });}
+  // editor
+  $$('[data-plk]',v).forEach(function(inp){inp.addEventListener('input',function(){
+    var s=PL.draft.sessions[Number(inp.dataset.pls)],e=Number(inp.dataset.ple),k=inp.dataset.plk;
+    if(e<0){s.name=inp.value;}else{s.exercises[e][k]=inp.value;}
+  });});
+  r=$('#plname',v);if(r){r.addEventListener('input',function(){PL.draft.name=this.value;});}
+  $$('[data-pladd]',v).forEach(function(b){b.addEventListener('click',function(){PL.draft.sessions[Number(b.dataset.pladd)].exercises.push({name:'',sets:3,reps:'8-12',rest:'90 sec',load:'',inc:2.5,notes:''});PL.keepScroll=$('#main').scrollTop;renderPlan();});});
+  $$('[data-plxdel]',v).forEach(function(b){b.addEventListener('click',function(){var p=b.dataset.plxdel.split(':').map(Number);PL.draft.sessions[p[0]].exercises.splice(p[1],1);PL.keepScroll=$('#main').scrollTop;renderPlan();});});
+  $$('[data-plup]',v).forEach(function(b){b.addEventListener('click',function(){var p=b.dataset.plup.split(':').map(Number),ex=PL.draft.sessions[p[0]].exercises,t=ex[p[1]];ex[p[1]]=ex[p[1]-1];ex[p[1]-1]=t;PL.keepScroll=$('#main').scrollTop;renderPlan();});});
+  $$('[data-pldel]',v).forEach(function(b){b.addEventListener('click',function(){PL.draft.sessions.splice(Number(b.dataset.pldel),1);PL.keepScroll=$('#main').scrollTop;renderPlan();});});
+  r=$('#pladdsess',v);if(r){r.addEventListener('click',function(){var n=PL.draft.sessions.length+1;PL.draft.sessions.push({name:'SESSION '+n,exercises:[{name:'',sets:3,reps:'8-12',rest:'90 sec',load:'',inc:2.5,notes:''}]});PL.keepScroll=$('#main').scrollTop;renderPlan();});}
+  $$('[data-plc]',v).forEach(function(b){b.addEventListener('click',function(){PL.cycles=Number(b.dataset.plc);$$('[data-plc]',v).forEach(function(x){x.classList.toggle('on',x===b);});});});
+  r=$('#plpublish',v);if(r){r.addEventListener('click',function(){plPublish();});}
+  // meals
+  $$('[data-plm]',v).forEach(function(b){b.addEventListener('click',function(){plKeepNut();PL.nut.mode=b.dataset.plm;PL.keepScroll=$('#main').scrollTop;renderPlan();});});
+  $$('[data-pln]',v).forEach(function(inp){inp.addEventListener('input',function(){PL.nut.values[inp.dataset.pln]=inp.value;var t=PL.nut.values,s=(Number(t.protein)||0)*4+(Number(t.carbs)||0)*4+(Number(t.fats)||0)*9;var el=$('#plsum');if(el){el.textContent='Macros add up to '+fmt(s)+' kcal';}});});
+  r=$('#plnutsave',v);if(r){r.addEventListener('click',function(){
+    plKeepNut();var n=PL.nut,c=PL.cur,d=c.details,set={};
+    if(n.weight!==''){set.weight=n.weight;}
+    [['goal','plgoal'],['steps','plsteps'],['meals','plmeals'],['diet','pldiet'],['mealStyle','plstyle']].forEach(function(f){var x=$('#'+f[1]);if(x&&x.value&&x.value!==d[f[0]]){set[f[0]]=x.value;}});
+    var b=this;plBusy(true,b,'Saving…');
+    planCall('nutrition',{token:PL.tok,set:set,mode:n.mode,values:n.mode==='coach'?n.values:null}).then(function(j){
+      plBusy(false,b);PL.cur=j;PL.st[PL.tok]={training:j.training,meals:j.meals};PL.err='';toast('Meals saved.');plGo('client');
+    },function(e){plBusy(false,b);PL.err=e.message;PL.keepScroll=$('#main').scrollTop;renderPlan();});
+  });}
+  // details
+  r=$('#pdsave',v);if(r){r.addEventListener('click',function(){
+    var d=PL.cur.details,set={};
+    [['sex','pdsex'],['dob','pddob'],['height','pdheight'],['weight','pdweight'],['goal','pdgoal'],['exp','pdexp'],['days','pddays'],['location','pdloc'],['limits','pdlimits'],['style','pdstyle'],['length','pdlen'],['equipment','pdequip']].forEach(function(f){
+      var x=$('#'+f[1]);if(!x||x.value===''){return;}
+      if(f[0]==='dob'||String(x.value)!==String(d[f[0]])){set[f[0]]=x.value;}
+    });
+    if(set.dob&&set.dob===PL.dobIso){delete set.dob;}
+    if(!Object.keys(set).length){plGo('client');return;}
+    var b=this;plBusy(true,b,'Saving…');
+    planCall('details',{token:PL.tok,set:set}).then(function(j){plBusy(false,b);PL.cur=j;PL.st[PL.tok]={training:j.training,meals:j.meals};PL.err='';toast('Details saved.');plGo('client');},
+      function(e){plBusy(false,b);PL.err=e.message;renderPlan();});
+  });}
+}
+function plKeepNut(){var w=$('#plw');if(w&&PL.nut){PL.nut.weight=w.value.trim();PL.nut.sel=PL.nut.sel||{};[['goal','plgoal'],['steps','plsteps'],['meals','plmeals'],['diet','pldiet'],['mealStyle','plstyle']].forEach(function(f){var x=$('#'+f[1]);if(x&&x.value){PL.nut.sel[f[0]]=x.value;}});}}
+function plIsoDate(v){
+  var t=String(v||'').trim(),m;
+  if((m=t.match(/^(\d{4})-(\d{2})-(\d{2})/))){return m[1]+'-'+m[2]+'-'+m[3];}
+  if((m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))){return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);}
+  if((m=t.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})$/))){var i=MONTHS.map(function(x){return x.toLowerCase();}).indexOf(m[2].toLowerCase());if(i>=0){return m[3]+'-'+pad(i+1)+'-'+pad(m[1]);}}
+  return '';
+}
+function plansCard(){
+  var real=(PL.list||[]).filter(function(c){return !c.test;});
+  var need=real.filter(function(c){return PL.st[c.token]&&plNeeds(PL.st[c.token]);}).length;
+  return '<div class="card"><div class="eyebrow">Plans</div><div class="meta">Set up and change training and meals for every client.'+(PL.list&&need?' '+need+' need you.':'')+'</div><button class="btn primary block" type="button" id="cplans">Open plans</button></div>';
+}
+
 /* ---------- routing ---------- */
 var VIEWS=['home','log','train','group','book','meals','checkin','progress'];
 var RENDER={book:renderBook,group:renderGroup,home:renderHome,log:renderLog,train:renderTrain,meals:renderMeals,checkin:renderCheckin,progress:function(){if(LIVE){renderProgressLive();}else{renderProgress();}}};
@@ -2210,6 +2613,11 @@ function route(){
     closeSheet();setPill();$('#nav').hidden=true;
     VIEWS.forEach(function(n){$('#view-'+n).hidden=n!=='home';});
     renderCoach();return;
+  }
+  if(BOOT==='plan'){
+    closeSheet();setPill();$('#nav').hidden=true;
+    VIEWS.forEach(function(n){$('#view-'+n).hidden=n!=='home';});
+    renderPlan();return;
   }
   var h=(location.hash||'#home').slice(1);
   if(VIEWS.indexOf(h)<0||!tabOn(h)){h='home';}
@@ -2233,6 +2641,7 @@ window.addEventListener('hashchange',route);
 try{var qs0=new URLSearchParams(location.search);LINKCODE=(qs0.get('b')||'').trim();LEAD=qs0.get('book')==='free'||!!LINKCODE;}catch(e){LEAD=false;}
 COACH=CFG.api&&!LEAD?getCoachKey():'';
 $('#coachswitch').addEventListener('click',function(){coachQuery='';openCoach();});
+$('#coachplan').addEventListener('click',function(){openPlans(TOKEN);});
 $('#coachcardio').addEventListener('click',function(){var cs=finished()?null:curSession();cardioSheet(cs&&!isHy(cs)?plannedCardio(cs):{});});
 if(LEAD){TOKEN='';}
 else if(COACH){openCoach();}
