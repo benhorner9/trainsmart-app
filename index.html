@@ -286,6 +286,8 @@ th:not(:first-child),td:not(:first-child){text-align:right}
 .ph-box.has{border-style:solid;border-color:var(--good);color:transparent}
 
 /* coach mode */
+.netbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 20px 6px;padding:8px 8px 8px 14px;border:1px solid rgba(255,157,77,.55);border-radius:12px;background:var(--panel);font-size:13px;line-height:1.3}
+.netbar .btn{padding:6px 12px;font-size:13px;flex:none}
 .coachbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 20px 6px;padding:8px 8px 8px 14px;border:1px solid var(--plate);border-radius:12px;background:rgba(243,193,58,.08);font-size:14px}
 .coachbar .btn{padding:7px 12px;font-size:13px;min-height:0}
 .clist{display:flex;flex-direction:column;gap:8px}
@@ -389,6 +391,7 @@ details.amts li::before{content:'';position:absolute;left:0;top:9px;width:5px;he
     <span class="pill" id="modePill">Demo</span><span class="avatar" id="avatar" hidden></span>
   </header>
   <div class="coachbar" id="coachbar" hidden><span>Coaching <b id="coachwho"></b></span><span class="cbtns"><button class="btn ghost" type="button" id="coachplan">Plan</button><button class="btn ghost" type="button" id="coachcardio">+ Cardio</button><button class="btn ghost" type="button" id="coachswitch">Clients</button></span></div>
+  <div class="netbar" id="netbar" role="status" hidden></div>
   <main id="main">
     <section class="view" id="view-home" hidden></section>
     <section class="view" id="view-log" hidden></section>
@@ -742,6 +745,69 @@ function tabOn(t){
 }
 function testing(){return LIVE&&Object.keys(TESTTABS).length>0;}
 function firstTab(){return tabOn('train')?'train':'home';}
+/* ---------- offline: saved plan + things waiting to send ---------- */
+var OFFLINE=false,SYNCING=false,NETFAIL=null;
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
+function lsSet(k,v){try{if(v==null){localStorage.removeItem(k);}else{localStorage.setItem(k,JSON.stringify(v));}return true;}catch(e){return false;}}
+function outbox(){return (TOKEN&&lsGet('ts_out_'+TOKEN))||[];}
+function setOutbox(q){lsSet('ts_out_'+TOKEN,q.length?q:null);netBar();}
+function queueReq(action,extra,same){
+  var q=outbox().filter(function(x){return !(same&&x.action===action&&same(x.extra));});
+  q.push({id:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),action:action,extra:extra,at:Date.now()});
+  setOutbox(q);
+}
+function pendingSession(){return outbox().filter(function(x){return x.action==='complete';})[0]||null;}
+function saveInputs(){if(LIVE&&TOKEN&&live.key){lsSet('ts_in_'+TOKEN,Object.keys(train.inputs).length?{key:live.key,inputs:train.inputs}:null);}}
+function restoreInputs(){
+  var sv=lsGet('ts_in_'+TOKEN);
+  if(sv&&sv.key===live.key&&sv.inputs&&!Object.keys(train.inputs).length){train.inputs=sv.inputs;}
+}
+function netBar(){
+  var b=$('#netbar');if(!b){return;}
+  var n=outbox().length,msg='',btn='';
+  if(BOOT==='live'&&LIVE){
+    if(NETFAIL){msg='<b>Couldn’t send something saved on your phone.</b> '+esc(NETFAIL)+' Message '+esc(CFG.coach)+'.';btn='<button class="btn ghost" type="button" id="netok">OK</button>';}
+    else if(n&&SYNCING){msg='Sending what’s saved on your phone…';}
+    else if(n){msg=(n===1?'1 thing':n+' things')+' saved on your phone. It sends when you have signal.';btn='<button class="btn ghost" type="button" id="netsend">Send now</button>';}
+    else if(OFFLINE){msg='No signal. Showing your saved plan.';}
+  }
+  b.hidden=!msg;b.innerHTML=msg?'<span>'+msg+'</span>'+btn:'';
+  var sb=$('#netsend',b);if(sb){sb.addEventListener('click',function(){syncNow(true);});}
+  var ok=$('#netok',b);if(ok){ok.addEventListener('click',function(){NETFAIL=null;netBar();});}
+}
+function flushOutbox(){
+  if(SYNCING||!TOKEN||!outbox().length){return Promise.resolve(0);}
+  SYNCING=true;netBar();
+  var sent=0;
+  function next(){
+    var q=outbox();if(!q.length){return Promise.resolve();}
+    var it=q[0];
+    return apiCall(Object.assign({},it.extra,{action:it.action,token:TOKEN}),45000).then(function(j){
+      if(j&&j.ok){sent++;}else{NETFAIL=(j&&j.message)||'It wasn’t accepted.';}
+      setOutbox(outbox().filter(function(x){return x.id!==it.id;}));
+      return next();
+    });
+  }
+  return next().then(function(){SYNCING=false;OFFLINE=false;netBar();return sent;},function(){SYNCING=false;OFFLINE=true;netBar();return -1;});
+}
+function typing(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!$('#sheet')||!$('#sheet').hidden;}
+function refreshView(){
+  if(BOOT!=='live'||typing()){netBar();return;}
+  var m=$('#main'),top=m.scrollTop;route();m.scrollTop=top;
+}
+function syncNow(loud){
+  if(BOOT!=='live'||!LIVE||SYNCING){return;}
+  if(!outbox().length){if(OFFLINE){fetchLive().then(function(){OFFLINE=false;restoreInputs();refreshView();},function(){netBar();});}return;}
+  flushOutbox().then(function(sent){
+    if(sent>0){toast(sent===1?'Sent to '+CFG.coach:'All '+sent+' sent to '+CFG.coach);return fetchLive().then(function(){restoreInputs();refreshView();},function(){});}
+    if(sent<0&&loud){toast('Still no signal. It will send later.');}
+  });
+}
+window.addEventListener('online',function(){syncNow(false);});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){syncNow(false);}});
+setInterval(function(){if(outbox().length||OFFLINE){syncNow(false);}},45000);
+document.addEventListener('input',function(ev){if(ev.target.closest&&ev.target.closest('#view-train')){saveInputs();}});
+document.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.closest('#view-train [data-fb]')){setTimeout(saveInputs,0);}});
 function apiCall(req,ms){
   var ctl=window.AbortController?new AbortController():null;
   var timer=setTimeout(function(){if(ctl){ctl.abort();}},ms||25000);
@@ -797,6 +863,12 @@ function applyLive(home,sess,hist,nutr){
 function soft(p){return p.catch(function(e){return {ok:false,error:(e&&e.code)||'error',message:(e&&e.message)||''};});}
 function fetchLive(){
   return Promise.all([api('home'),api('session'),api('history'),soft(api('nutrition')),soft(api('logs')),soft(api('pbs')),soft(api('trends')),soft(api('cardio_list'))]).then(function(r){
+    applyAll(r);OFFLINE=false;
+    lsSet('ts_cache_'+TOKEN,{at:Date.now(),r:r});
+  });
+}
+function applyAll(r){
+  {
     applyLive(r[0],r[1],r[2],r[3]);
     var lg=r[4];
     if(lg&&lg.ok){
@@ -806,6 +878,20 @@ function fetchLive(){
     state.pbs=r[5]&&r[5].ok?(r[5].pbs||[]):null;
     state.trends=r[6]&&r[6].ok?r[6]:null;
     if(r[7]&&r[7].ok){state.cardio=r[7].entries||[];}
+  }
+  pendingLocal();
+}
+function pendingLocal(){
+  /* keep things waiting to send visible until they reach the sheet */
+  outbox().forEach(function(it){
+    var x=it.extra||{};
+    if(it.action==='complete'){
+      if(!state.history.some(function(h){return h.pending;})){state.history.push({date:iso(new Date(it.at)),name:nice(x.sessionName||'Session'),note:'Waiting to send',cycle:x.cycle,session:x.session,exercises:[],pending:true});}
+    }else if(it.action==='log'&&x.date){
+      state.logs[x.date]=x.entry;if(x.entry.w!=null){state.weights[x.date]=x.entry.w;}
+    }else if(it.action==='cardio'&&x.entry){
+      var e=x.entry;if(!cardioList().some(function(c){return c.id===e.cid;})){cardioList().unshift(Object.assign({id:e.cid,pace:cpace(e.type,e.dist,e.secs),by:x.by==='coach'?'Coach':'Client'},e));}
+    }
   });
 }
 function setPill(){
@@ -817,12 +903,29 @@ function setPill(){
   if(test){p.title='Test tabs: '+Object.keys(TESTTABS).map(function(k){return k+(TESTTABS[k]?' on':' off');}).join(', ');}
   if(LIVE){a.textContent=(CFG.client||'?').charAt(0).toUpperCase();a.title=CFG.client;}
   $$('#nav [data-tab]').forEach(function(n){n.hidden=!tabOn(n.getAttribute('data-tab'));});
+  netBar();
+}
+function liveOn(){
+  var first=BOOT!=='live';
+  LIVE=true;BOOT='live';if(!LOGLIVE){state.weights={};state.logs={};state.feedback={};}
+  if(first){drafts={};state.checkin={sent:null,note:''};}
+  setPill();
 }
 function startLive(){
-  BOOT='loading';BOOTERR='';route();
-  return fetchLive().then(function(){
-    LIVE=true;BOOT='live';if(!LOGLIVE){state.weights={};state.logs={};state.feedback={};}drafts={};state.checkin={sent:null,note:''};setPill();route();bookPreload();
-  },function(e){BOOT='error';BOOTERR=(e&&e.message)||'Could not load your programme.';route();});
+  var c=lsGet('ts_cache_'+TOKEN),cached=false;
+  if(c&&c.r){try{applyAll(c.r);liveOn();restoreInputs();OFFLINE=navigator.onLine===false;route();cached=true;}catch(e){cached=false;}}
+  if(!cached){BOOT='loading';BOOTERR='';route();}
+  return flushOutbox().then(function(sent){
+    if(sent>0){toast(sent===1?'Sent to '+CFG.coach:'All '+sent+' sent to '+CFG.coach);}
+    return fetchLive();
+  }).then(function(){
+    liveOn();restoreInputs();
+    if(cached){refreshView();}else{route();}
+    bookPreload();
+  },function(e){
+    if(cached){OFFLINE=true;netBar();return;}
+    BOOT='error';BOOTERR=(e&&e.message)||'Could not load your programme.';route();
+  });
 }
 function bootHtml(){
   if(BOOT==='loading'){return '<div class="card quiet"><div class="eyebrow">One moment</div><div class="h1">Loading your programme</div><div class="bar"><i class="load"></i></div></div>';}
@@ -860,7 +963,22 @@ function openLiveSummary(){
       '<button class="btn primary block" type="button" id="confirmdone">Save session</button><button class="btn ghost block" type="button" id="backto">Back</button>');
     $('#backto').addEventListener('click',closeSheet);
     $('#confirmdone').addEventListener('click',function(ev){commitLive(ev.currentTarget);});
-  },function(e){sheetError(e,openLiveSummary);});
+  },function(e){if(e&&e.network){offlineSummary();return;}sheetError(e,openLiveSummary);});
+}
+function offlineSummary(){
+  var s=curSession(),entries=entriesNow();
+  var rows=entries.map(function(d){return '<div class="sum"><b>'+esc(nice(d.name))+'</b><span>Done '+fmtPlan(d.reps,d.load)+'</span></div>';}).join('');
+  openSheet('<div class="h2">No signal</div><div class="meta">Save '+esc(s.name)+' on your phone. It sends to '+esc(CFG.coach)+' when you have signal, and your next targets show up then.</div>'+rows+
+    '<button class="btn primary block" type="button" id="offsave">Save on my phone</button><button class="btn ghost block" type="button" id="backto">Back</button>');
+  $('#backto').addEventListener('click',closeSheet);
+  $('#offsave').addEventListener('click',saveOffline);
+}
+function saveOffline(){
+  var s=curSession(),creq={cycle:live.state.cycle,session:live.state.session,entries:entriesNow(),sessionName:s.name};
+  if(COACHMODE){creq.by='coach';creq.coach=COACH;}
+  queueReq('complete',creq,function(x){return x.cycle===creq.cycle&&x.session===creq.session;});
+  OFFLINE=true;live.busy=false;train.inputs={};saveInputs();pendingLocal();
+  closeSheet();toast('Saved on your phone. It sends when you have signal.');route();$('#main').scrollTop=0;
 }
 function commitLive(btn){
   if(live.busy){return;}
@@ -870,7 +988,7 @@ function commitLive(btn){
   var creq={cycle:cy,session:se,entries:entries,sessionName:name};
   if(COACHMODE){creq.by='coach';creq.coach=COACH;}
   api('complete',creq,60000).then(function(done){
-    train.inputs={};
+    train.inputs={};saveInputs();
     var pbs=(done&&done.newPbs)||[];
     return fetchLive().then(function(){
       live.busy=false;closeSheet();
@@ -879,7 +997,7 @@ function commitLive(btn){
     },function(){
       live.busy=false;closeSheet();BOOT='error';BOOTERR='Your session is saved. Your next one didn’t load, so try again.';route();
     });
-  },function(e){live.busy=false;sheetError(e,function(){commitLive(null);});});
+  },function(e){live.busy=false;if(e&&e.network){saveOffline();return;}sheetError(e,function(){commitLive(null);});});
 }
 
 /* ---------- HOME ---------- */
@@ -1052,6 +1170,12 @@ function commitLog(e){
       delete drafts[d];logSaved=d;warnShown=false;
       toast('Log saved');if(logDate===d){renderLog();}$('#main').scrollTop=0;
     },function(err){
+      if(err&&err.network){
+        var pl=logPayload(e);queueReq('log',{date:d,entry:pl},function(x){return x.date===d;});OFFLINE=true;
+        state.logs[d]=pl;if(pl.w!=null){state.weights[d]=pl.w;}else{delete state.weights[d];}
+        delete drafts[d];logSaved=d;warnShown=false;
+        toast('Saved on your phone. It sends when you have signal.');if(logDate===d){renderLog();}$('#main').scrollTop=0;return;
+      }
       if(btn){btn.disabled=false;btn.textContent=state.logs[d]?'Update log':'Save log';}
       $('#warnbox').innerHTML='<div class="banner warn"><div><b>Not saved.</b> '+esc((err&&err.message)||'Something went wrong. Try again.')+'</div></div>';
     });
@@ -1132,6 +1256,11 @@ function exCard(ex,i){
 function renderTrain(){
   var v=$('#view-train');
   if(finished()){v.innerHTML=finishedCard();return;}
+  var ps=LIVE?pendingSession():null;
+  if(ps){
+    v.innerHTML='<div class="card quiet"><div class="eyebrow">Waiting for signal</div><div class="h1">'+esc(nice(ps.extra.sessionName||'Your session'))+' is saved on your phone</div><div class="meta">It sends to '+esc(CFG.coach)+' when you have signal. Your next session shows here after that.</div><button class="btn primary block" type="button" id="pssend">Send now</button></div>';
+    $('#pssend').addEventListener('click',function(){syncNow(true);});return;
+  }
   var s=curSession();
   if(isHy(s)){renderHyrox(s);return;}
   v.innerHTML=
@@ -1721,8 +1850,10 @@ function saveCardio(){
   };
   if(!LIVE){done(Object.assign({id:'d'+Date.now(),pace:cpace(entry.type,entry.dist,entry.secs),by:'Client'},entry),!!(prev&&entry.secs<prev.secs));return;}
   var btn=$('#c-save');btn.disabled=true;btn.textContent='Saving…';
+  entry.cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   var req={entry:entry};if(COACHMODE){req.by='coach';req.coach=COACH;}
   api('cardio',req,30000).then(function(r){done(r.entry,r.best);}).catch(function(e){
+    if(e&&e.network){queueReq('cardio',req);OFFLINE=true;done(Object.assign({id:entry.cid,pace:cpace(entry.type,entry.dist,entry.secs),by:COACHMODE?'Coach':'Client'},entry),false);toast('Saved on your phone. It sends when you have signal.');return;}
     btn.disabled=false;btn.textContent='Save';$('#c-err').textContent=(e&&e.message)||'That didn’t save. Try again.';
   });
 }
