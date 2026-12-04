@@ -268,7 +268,7 @@ var WEEKS = [
         { t: 'inbox', title: 'Reply to everyone who gets in touch', text: INBOX_TEXT }
       ] },
       { d: 'Tuesday', date: '19 Jan', mins: 40, steps: [
-        { t: 'do', title: 'Optional: a small paid boost', text: 'Boost your best Reel so far for £5 a day for 5 days, aimed at people aged 30-50 in the UK. It only puts your post in front of more people; it never messages anyone. Skip it if you\'d rather not. Tick this either way.' },
+        { t: 'do', title: 'Optional: a small paid boost', text: 'Boost your best post so far for £5 a day for 5 days, aimed at people aged 30-50 in the UK. It only puts your post in front of more people; it never messages anyone. Skip it if you\'d rather not. Tick this either way.' },
         { t: 'inbox', title: 'Reply to everyone who gets in touch', text: INBOX_TEXT },
         { t: 'do', title: 'Run any calls and welcome anyone who signs', copy: [S('welcome')] }
       ] },

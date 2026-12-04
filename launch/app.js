@@ -16,7 +16,7 @@
     s = s || {};
     s.checks = s.checks || {}; s.inputs = s.inputs || {}; s.contacts = s.contacts || []; s.doneDays = s.doneDays || {};
     s.settings = Object.assign({}, DEFAULTS, s.settings || {}); s.round = s.round || 1;
-    if (s.v !== 2) { // the plan changed: start the ticks again, keep people and settings
+    if (!s.v || s.v < 2) { // the plan changed: start the ticks again, keep people and settings
       s.checks = {}; s.inputs = {}; s.doneDays = {}; s.round = 1;
       if (s.settings.PAYO && !s.settings.PAY) { s.settings.PAY = s.settings.PAYO; }
       var map = { 'To message': 'To send news', 'Messaged': 'News sent', 'Replied': 'Chatting' };
@@ -26,6 +26,9 @@
         if (STATUSES.indexOf(c.status) < 0) { c.status = c.type === 'lead' ? 'Chatting' : 'To send news'; }
       });
       s.v = 2;
+    }
+    if (s.v === 2) { // posts became ready-made graphics, so the step order changed: start the ticks again
+      s.checks = {}; s.doneDays = {}; s.v = 3;
     }
     return s;
   }
@@ -98,9 +101,16 @@
     var h = '<div class="step' + (done ? ' done' : '') + '" id="' + id + '">' +
       '<button class="tick" data-tick="' + id + '" aria-pressed="' + done + '" aria-label="Mark step ' + (si + 1) + ' done">' + (done ? '&#10003;' : (si + 1)) + '</button><div class="grow">';
     if (st.t === 'post') {
-      h += '<div class="kind">Post this Reel</div>' + copyBox('Text on screen', st.screen) + '<div class="film"><b>What to film</b>' + esc(fill(st.film)) + '</div>' + copyBox('Caption', st.caption);
+      h += '<div class="kind">Feed post &middot; ' + esc(st.time) + '</div><div class="stitle">' + esc(st.code) + ': ' + esc(st.title) + '</div>' +
+        '<div class="stext">1. Open the Week ' + st.week + ' folder below.\n2. Save the ' + st.slides + ' images that start "' + esc(st.code) + '" to your phone.\n3. In Instagram tap +, then Post. Pick all ' + st.slides + ' in order, slide 1 first.\n4. Paste the caption and share.</div>' +
+        (st.note ? '<div class="note">' + esc(st.note) + '</div>' : '') +
+        '<div style="margin-top:10px"><a class="btn small" target="_blank" rel="noopener" href="' + st.folder + '">Open Week ' + st.week + ' folder</a></div>' +
+        copyBox('Caption', st.caption);
     } else if (st.t === 'story') {
-      h += '<div class="kind">Post this story</div><div class="stext">' + esc(fill(st.text)) + '</div>';
+      h += '<div class="kind">Story &middot; ' + esc(st.time) + '</div><div class="stitle">' + esc(st.code) + ': ' + esc(st.title) + '</div>' +
+        '<div class="stext">1. Open the Week ' + st.week + ' folder below and save "' + esc(st.code) + ' story" to your phone.\n2. In Instagram tap +, then Story, and pick it.' + (st.sticker ? '\n3. ' + esc(st.sticker) : '') + '</div>' +
+        (st.note ? '<div class="note">' + esc(st.note) + '</div>' : '') +
+        '<div style="margin-top:10px"><a class="btn small" target="_blank" rel="noopener" href="' + st.folder + '">Open Week ' + st.week + ' folder</a></div>';
     } else {
       h += '<div class="stitle">' + esc(fill(st.title || '')) + '</div>';
       if (st.text) { h += '<div class="stext">' + esc(fill(st.text)) + '</div>'; }
@@ -407,7 +417,7 @@
     }
     if (ds.wipe) {
       if (confirm('Delete all your ticks, people and notes on this phone and start again?')) {
-        state = { v: 2, checks: {}, inputs: {}, contacts: [], doneDays: {}, settings: Object.assign({}, DEFAULTS), round: 1 }; save(); location.hash = '#today'; route();
+        state = { v: 3, checks: {}, inputs: {}, contacts: [], doneDays: {}, settings: Object.assign({}, DEFAULTS), round: 1 }; save(); location.hash = '#today'; route();
       }
     }
   });
