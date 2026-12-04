@@ -1,7 +1,7 @@
 /* Generated from the content pack. Every post and story graphic lives in Ben's Google Drive. */
 var DRIVE_ROOT = 'https://drive.google.com/drive/folders/1cZ0n3pqvqfLF7GJsb8kNR1clcuRgwdvV';
 var CALENDAR_URL = 'https://docs.google.com/spreadsheets/d/1BFd_NcJiZNBfzeFFYi1pC2ThDePEBPzOd8Y0T_APKfU/edit';
-var DRIVE_WEEKS = {"1": "https://drive.google.com/drive/folders/1TSUz475wAtDAJYHO-sXAdbijXGGXxk8B", "2": "https://drive.google.com/drive/folders/1_CTch6rn6qpj67WkCM-dTteahlTMsJ2R", "3": "https://drive.google.com/drive/folders/156RVPBTrJ7BKraYmJZZUfJZdV3Q6eBk9", "4": "https://drive.google.com/drive/folders/1sUmk50--wQhTtvX7sTD1P3L_j-Mo_bv3", "5": "https://drive.google.com/drive/folders/1wFW7_V9rn2Ns0oMMmviZM2_AjEIiFtCZ", "6": "https://drive.google.com/drive/folders/1UF5KFPO4EZXbKrTCGLTrlWeylZtki6Tk", "7": "https://drive.google.com/drive/folders/1EAhXHyMhyn2ZZLsHo90WmUNllVp8NwFV", "8": "https://drive.google.com/drive/folders/1GNsd5Uf73No8bkXDbF4Kyw9z0io4PqTe"};
+var DRIVE_WEEKS = {"1": "https://drive.google.com/drive/folders/1AVNF9-jxBgYp20kovrrtqbRcgnpmT2H7", "2": "https://drive.google.com/drive/folders/1K_tniz4hmOdz-WPi6na74ga7UnT91Xrq", "3": "https://drive.google.com/drive/folders/1kaGdqzfaDLuLV7XBCOPm3kQZhFPlGn6Y", "4": "https://drive.google.com/drive/folders/1FwcFBY0BoWiqBvC9ZrldUbb8jDZXCq8E", "5": "https://drive.google.com/drive/folders/1JDMqfpQd3qj4Al-dxFKrz34eWgM6cJGM", "6": "https://drive.google.com/drive/folders/1W-7A-q_VnJ_eiySPbb-iaY--_qPH7BoU", "7": "https://drive.google.com/drive/folders/1pjH5poCip5BlBxTG6sbRlyz9OmdJ_UOq", "8": "https://drive.google.com/drive/folders/1PPFP_wTxBU9tPV-SOICAN1UHiwprTvvW"};
 var CONTENT = [
 {
 "t": "story",
@@ -176,7 +176,7 @@ var CONTENT = [
 "title": "10 years coaching",
 "week": 1,
 "slides": 6,
-"caption": "10+ years coaching strength in Shadingfield, and these are the four things I'd tell anyone starting out.\n\nWhich one do you need to hear most right now? Tell me in the comments.\n\nFollow for no-nonsense training tips.\n\n#TrainsmartGym #Shadingfield #SuffolkPT #OnlineCoaching #StrengthTraining",
+"caption": "10+ years coaching strength in Shadingfield, and these are the four things I'd tell anyone starting out.\n\nWhich one do you need to hear most right now? Tell me in the comments.\n\nFollow Trainsmart Gym for simple training tips that work.\n\n#TrainsmartGym #Shadingfield #SuffolkPT #OnlineCoaching #StrengthTraining",
 "note": "",
 "time": "18:30"
 },
