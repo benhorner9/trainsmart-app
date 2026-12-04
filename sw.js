@@ -31,6 +31,8 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') { return; }
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) { return; }
+  // The coach's launch planner (/launch/) is a separate page: never cache it or serve the client app for it.
+  if (url.pathname.indexOf('/launch/') !== -1) { return; }
   var isPage = req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname);
   if (isPage) {
     e.respondWith(new Promise(function (resolve) {
