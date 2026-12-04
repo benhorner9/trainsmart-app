@@ -66,7 +66,7 @@ var WEEKS = [
         { t: 'do', title: 'Read how this works (1 minute)', text: 'Your mentors are Jordan Syatt and Mike Vacanti. Their way: help people for free, make one honest offer, and only talk to people who come to you. No cold messages, ever.\n\nYou\'ll post helpful things, people will get in touch, and you\'ll reply. That\'s the whole plan.', m: 1 },
         { t: 'do', title: 'Listen this week', text: 'On your drive or at the gym, listen to their podcast How To Become A Personal Trainer, episode "The Top 10 Ways To Get New Online Personal Training Clients (Part 1)".' },
         { t: 'post', screen: "10 years coaching. Here's what I've learned.", film: '3-4 clips of you coaching clients and lifting at Trainsmart, 3 seconds each.',
-          caption: '10+ years coaching in Shadingfield. The biggest lesson? Consistency beats intensity, every time. Follow for no-nonsense training tips.' }
+          caption: '10+ years coaching in Shadingfield. The biggest lesson? Consistency beats intensity, every time. Follow Trainsmart Gym for simple training tips that work.' }
       ] },
       { d: 'Tuesday', date: '8 Dec', mins: 30, steps: [
         { t: 'do', title: 'Check your offer', text: 'Online Coaching: your own strength programme and meal plan in the app, session logging, PBs and progress charts, a weekly check-in and message support. £{OF} a month for your first 5 clients, starting {START}. After that, £{OS}.\n\nHybrid Coaching opens in {HOPEN}: the same, plus {HI}, for £{HF} a month. That keeps January free of new in-person clients.\n\nBoxing stays in person only. Change anything in Settings.', settings: true },
